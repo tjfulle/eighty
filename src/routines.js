@@ -7,7 +7,7 @@ import{slug}from'./drills.js'
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
 //   dose   {sets, lo, hi, rest} or {sets} or {secs, rounds}, plus text to show
 //   amounts  what to do of each drill, when they differ
-//   n      a name, when the item is more than its one drill. call: the app calls each rep
+//   n      a name, when the item is more than its one drill
 const one=(names,text,dose,more)=>({drills:names.split('|').map(slug),use:'one',text,dose,...more})
 const some=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'some'})
 const every=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'all'})
@@ -39,15 +39,14 @@ const list=[
     one('Long toss progression','Build out'),one('On top from 70′','Pull in'),one('Quick feet, quick release','20 s × 2',{sets:2,secs:20},{note:'Count your throws.'}),every('Position-specific movement','Ground ball|Fly ball')]},
   {id:'speed-a',n:'Speed A',skill:'speed',min:35,focus:'First step and steals',items:[ladder,
     one('Broad jump','4 × 3',{sets:4},{note:'Stick the landing. Measure your best one.'}),one('Box jump','3 × 4',{sets:3},{note:'Step down, don’t jump down. No box? Do squat jumps.'}),one('Lateral bounds','3 × 6 / side',{sets:3},{note:'Stick each landing.'}),
-    one('10 yd starts','4 reps',{sets:4},{call:'go'}),one('Steal starts, 30 yd','4 reps',{sets:4},{call:'go',note:'From your lead. React to the call.'}),
+    one('10 yd starts','4 reps',{sets:4},{note:'Go when you’re ready. Full speed.'}),one('Steal starts, 30 yd','4 reps',{sets:4},{note:'From your lead. Go when you’re ready.'}),
     one('5-10-5','4 reps',{sets:4},{note:'Start at the middle cone: 5 yards, 10 back, 5 through. Two each way. Film it from the middle cone and time your best.',optional:true})]},
   {id:'speed-b',n:'Speed B',skill:'speed',min:35,focus:'Top speed and bases',items:[ladder,
     one('Pogos','3 × 15',{sets:3},{note:'Stiff ankles, quick off the ground.'}),one('Single-leg hops','3 × 4 / side',{sets:3}),one('30 yd fly','4 reps',{sets:4},{note:'20 build, 10 fast.'}),
-    one('Home to first','3 reps',{sets:3},{call:'go',note:'Run through the bag.'}),one('First to third','2 reps',{sets:2},{note:'Round second hard. Set cones for the curve if you’re not on a field.'}),
+    one('Home to first','3 reps',{sets:3},{note:'Run through the bag.'}),one('First to third','2 reps',{sets:2},{note:'Round second hard. Set cones for the curve if you’re not on a field.'}),
     one('Timed 60','1 rep',{},{note:'Every other week, when someone can time it.',optional:true})]},
-  {id:'agility',n:'Agility',skill:'agility',min:15,focus:'Cuts and reactions',items:[ladder,
+  {id:'agility',n:'Agility',skill:'agility',min:15,focus:'Cuts and quick feet',items:[ladder,
     one('Figure 8','4 reps',{sets:4},{note:'Two cones, 10 feet apart. Tight turns, both ways.'}),one('Stop and go','4 reps',{sets:4},{note:'Sprint 10 yards, stop in two steps, go again.'}),
-    one('Called cones','6 reps',{sets:6},{call:'cones'}),
     one('Ball reaction','2 × 6',{sets:2},{note:'Tennis ball off a wall, underhand, and beat the second bounce. With a partner, they drop it.',optional:true})]},
   {id:'strength-a',n:'Strength A',skill:'strength',min:60,focus:'Squat, press, row',items:[
     lifts('Squat','Back squat|Front squat|Goblet squat|Trap bar squat','4 × 4–6',4,4,6,REST),

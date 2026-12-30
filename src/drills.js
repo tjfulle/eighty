@@ -20,7 +20,7 @@ const all=[
 
   ...group({skill:'speed',legs:2},['Box jump','Lateral bounds','10 yd starts','Steal starts, 30 yd','Pogos','Single-leg hops','30 yd fly','Home to first','First to third',
     ['Broad jump',number('broad')],['5-10-5',{needs:['cones'],...number('shuttle')}],['Timed 60',{partner:true,...number('sixty')}]]),
-  ...group({skill:'agility',legs:1,needs:['cones']},['Figure 8','Stop and go','Called cones',['Ball reaction',{needs:['wall']}]]),
+  ...group({skill:'agility',legs:1,needs:['cones']},['Figure 8','Stop and go',['Called cones',{hidden:true}],['Ball reaction',{needs:['wall']}]]),
   ...group({skill:'agility',legs:1,needs:['ladder']},['Ickey shuffle','Lateral shuffle','1-in, 2-out','Crossover steps']),
 
   ...lift({legs:2},['Back squat','Front squat',['Goblet squat',db],'Trap bar squat','Trap bar deadlift','RDL',['DB RDL',db],'Hip thrust',['Single-leg RDL',db],['Split squat',db],['Bulgarian split squat',db],['Step-up',db],['Reverse lunge',db]]),

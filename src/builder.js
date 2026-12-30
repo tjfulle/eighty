@@ -29,7 +29,7 @@ const doseText=({sets,lo,hi,secs})=>secs?(sets?sets+' × ':'')+(secs%60?secs+' s
 function newItem(id){
   const known=Object.values(ROUTINES).flatMap(r=>r.items).find(i=>i.use==='one'&&i.drills.includes(id)),weight=state.drills[id].log==='weight'
   const dose=known?structuredClone(known.dose||{}):weight?{sets:3,lo:8,hi:10}:{}
-  return{drills:[id],use:'one',text:known?.text||doseText(dose),dose,...(known?.note&&{note:known.note}),...(known?.call&&{call:known.call})}
+  return{drills:[id],use:'one',text:known?.text||doseText(dose),dose,...(known?.note&&{note:known.note})}
 }
 const itemName=i=>i.use==='one'&&i.drills.length===1?state.drills[i.drills[0]]?.n:i.n||i.drills.map(id=>state.drills[id]?.n).join(' or ')
 

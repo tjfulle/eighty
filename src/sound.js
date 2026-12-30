@@ -1,4 +1,4 @@
-// Beeps and the voice for called reps. A phone only allows sound after a tap, so every tap wakes it.
+// Beeps for the timers. A phone only allows sound after a tap, so every tap wakes it.
 let audio
 export function wakeAudio(){try{audio??=new AudioContext();audio.resume()}catch{/* no sound here */}}
 export function beep(pitch,ms){
@@ -8,4 +8,3 @@ export function beep(pitch,ms){
     o.connect(g).connect(audio.destination);o.start(t);o.stop(t+ms/1000)
   }catch{/* no sound here */}
 }
-export const say=text=>{try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text))}catch{/* no voice here */}}

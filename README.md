@@ -27,6 +27,7 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 
 ## Rules to keep
 
+- 80/20: build what most athletes will use, and leave the rest out.
 - A session is a copy of what was done. Changing a routine never changes the past.
 - Drill and routine ids are never changed or reused. `test/ids.txt` holds them all.
 - Drills and routines are hidden, not deleted.

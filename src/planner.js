@@ -178,6 +178,9 @@ export function designWeek(state){
   const extra=[...(wants('hitting')?[{routine:'hitting-a'},{routine:'hitting-c'}]:[]),...(wants('defense')?[field,other]:[]),{routine:'agility'},{routine:'agility'}]
   const min=e=>state.routines[e.routine]?.min||Object.values(state.routines).find(r=>r.skill===e.skill).min,same=(a,b)=>(a.routine||a.skill)===(b.routine||b.skill)
   for(const e of extra){const i=open.find(i=>best.week[i].length&&!best.week[i].some(q=>same(q,e))&&best.week[i].reduce((t,q)=>t+min(q),0)+min(e)<=profile.days[i]);if(i!==undefined)best.week[i].push(e)}
-  best.daily=profile.daily===false?[]:[{skill:'throwing',easy:'easy-throw',full:['full-throw'],perWeek:1},{skill:'hitting',easy:'quick-tee',full:['hitting-a','hitting-b','hitting-c','hitting-d'],perWeek:2}]
+  best.daily=[
+    ...(profile.dailyThrowing!==false?[{skill:'throwing',easy:'easy-throw',full:['full-throw'],perWeek:1}]:[]),
+    ...(profile.dailyHitting!==false?[{skill:'hitting',easy:'quick-tee',full:['hitting-a','hitting-b','hitting-c','hitting-d'],perWeek:2}]:[])
+  ]
   return best
 }

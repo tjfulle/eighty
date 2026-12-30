@@ -6,7 +6,7 @@ import{load,usable}from'../src/routines.js'
 import{armLimit,designWeek,overLimit,planDay,weekProblems}from'../src/planner.js'
 
 const GEAR=['gym','tee','net','feeder','ladder','cones','wall','field'],START='2027-01-04'
-const profile=p=>({positions:['C','SS'],days:[60,60,60,60,60,60,0],goals:['speed','strength'],gear:GEAR,partner:'sometimes',season:'off',daily:true,hard:2,throwDays:5,...p})
+const profile=p=>({positions:['C','SS'],days:[60,60,60,60,60,60,0],goals:['speed','strength'],gear:GEAR,partner:'sometimes',season:'off',dailyHitting:true,dailyThrowing:true,hard:2,throwDays:5,...p})
 function setup(p){const s=readAll({profile:profile(p)});s.plan=designWeek(s);return s}
 let at=0
 const session=(s,day,id,more)=>({at:++at,day,routine:id,skill:s.routines[id].skill,...load(s.routines[id],s.drills),did:[],...more})
@@ -103,4 +103,8 @@ test('routines he built follow the arm rules too',()=>{
   s.checks=[{at:++at,day:START,v:'sore'}];assert.equal(overLimit(s,START,own('strength',[lift,lift,hard])).max,1);assert.equal(overLimit(s,START,own('infield',['wall-ball'])),null)
   s.checks=[{at:++at,day:START,v:'pain'}];assert.ok(overLimit(s,START,own('strength',[lift,lift,'wall-ball'])));assert.equal(overLimit(s,START,own('strength',[lift])),null)
   s.routines.mine=own('strength',[lift,lift,'wall-ball']);s.plan.week[0]=[{routine:'mine'}];assert.ok(!ids(planDay(s,START)).includes('mine'))
+})
+test('daily hitting and throwing are separate choices',()=>{
+  const skills=p=>designWeek(setup({dailyHitting:false,dailyThrowing:false,...p})).daily.map(d=>d.skill)
+  assert.deepEqual([skills({}),skills({dailyHitting:true}),skills({dailyThrowing:true})],[[],['hitting'],['throwing']])
 })

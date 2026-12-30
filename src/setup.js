@@ -8,7 +8,8 @@ import{NAME}from'./store.js'
 import{$,button,esc,icon,note}from'./ui.js'
 
 const DRAFT=NAME+'-setup',SHORT=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-const EMPTY={name:'',positions:[],days:[60,60,60,60,60,60,0],daily:true,goals:[],gear:[],hard:1,numbers:{},events:[]}
+const FULL=60
+const EMPTY={name:'',positions:[],days:[FULL,FULL,FULL,FULL,FULL,FULL,0],dailyHitting:true,dailyThrowing:true,goals:[],gear:[],hard:1,numbers:{},events:[]}
 const read=()=>{try{return JSON.parse(localStorage.getItem(DRAFT))}catch{return null}}
 let a,step,editing
 
@@ -46,7 +47,9 @@ const STEPS=[
   {label:'Season',sum:p=>[named(SEASONS,p.season)],title:'What time of year is it for you?',text:'More building in the off-season, more staying fresh once games start.',ok:()=>a.season,
     body:()=>big('season',SEASONS)},
   {label:'Training days',sum:p=>[SHORT.filter((d,i)=>p.days[i]).join(' ')],title:'When can you train?',text:'Minutes for your main workout each day.',ok:()=>a.days.some(Boolean),
-    body:()=>`<div class="days">${SHORT.map((d,i)=>`<div class="dayrow"><span>${d}</span><div class="seg">${[0,30,60,90].map(m=>button('day',i+':'+m,m||'Off',{on:a.days[i]===m,aria:`${d}, ${m?m+' minutes':'off'}`})).join('')}</div></div>`).join('')}</div><h2>Throw and hit a little every day?</h2><p class="soft" style="margin-bottom:10px">10–15 minutes each, on top of your main workout.</p>${row('daily',YESNO)}`},
+    body:()=>`<div class="days">${SHORT.map((d,i)=>`<div class="dayrow"><span>${d}</span>${button('dayOff',i,'Off',{on:!a.days[i],aria:d+' off'})}<input data-minutes="${i}" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="–" value="${a.days[i]||''}" aria-label="${d}, minutes"><span class="soft">min</span></div>`).join('')}</div>
+    <h2>Daily maintenance hitting?</h2><p class="soft" style="margin-bottom:10px">10–15 minutes of swings to stay sharp, on top of your main workout.</p>${row('dailyHitting',YESNO)}
+    <h2>Daily maintenance throwing?</h2><p class="soft" style="margin-bottom:10px">10–15 minutes to keep your arm loose, on top of your main workout.</p>${row('dailyThrowing',YESNO)}`},
   {label:'Goals',sum:p=>p.goals.map(g=>named(GOALS,g)),title:'What do you want most?',text:'Pick two. They get the most time.',ok:()=>a.goals.length===2,
     body:()=>big('goals',GOALS)},
   {label:'Gear and partner',sum:p=>[...p.gear.map(g=>named(GEAR,g)),p.partner&&'partner '+p.partner],title:'What do you have to work with?',text:'You’ll only get drills you can actually do.',ok:()=>a.partner&&a.lifting,
@@ -96,7 +99,7 @@ export const setupActions=({redraw,finish,cancel})=>{
   return{
     answer:change(v=>{const[k,x]=split(v);a[k]=value(x);if(k==='injured'&&!a.injured)delete a.cleared}),
     toggle:change(v=>{const[k,x]=split(v),list=a[k],i=list.indexOf(x);i>=0?list.splice(i,1):list.push(x);if(k==='goals'&&list.length>2)list.shift()}),
-    day:change(v=>{const[i,m]=split(v);a.days[i]=+m}),
+    dayOff:change(i=>{a.days[i]=a.days[i]?0:FULL}),
     spot:change(p=>{const i=a.positions.indexOf(p);i>=0?a.positions.splice(i,1):a.positions.length<2?a.positions.push(p):a.positions[1]=p;if(a.positions.includes('P'))a.pitches=true}),
     step:v=>{
       if(+v>0&&(editing||step===STEPS.length-1)){finish(answers());return}
@@ -108,6 +111,12 @@ export const setupActions=({redraw,finish,cancel})=>{
 // Typing never redraws, which would close the keyboard.
 export function setupInput(el){
   if(el.id==='name')a.name=el.value.trim()
+  else if(el.dataset.minutes){
+    if(!/^[1-9]\d*$/.test(el.value))return
+    a.days[el.dataset.minutes]=+el.value
+    const off=el.previousElementSibling;off.classList.remove('on');off.setAttribute('aria-pressed',false)
+    $('#foot .go').disabled=false
+  }
   else if(el.dataset.number){
     a.numbers[el.dataset.number]=el.value
     const bad=badNumber();$('#foot .go').disabled=!!bad
@@ -116,7 +125,10 @@ export function setupInput(el){
   else return
   keep()
 }
-export function setupLeftField(el){if(el.dataset.number){const bad=badNumber();$('#bad').textContent=bad||'';$('#bad').hidden=!bad}}
+export function setupLeftField(el){
+  if(el.dataset.minutes)el.value=a.days[el.dataset.minutes]||''
+  if(el.dataset.number){const bad=badNumber();$('#bad').textContent=bad||'';$('#bad').hidden=!bad}
+}
 
 /** Sorts the answers into the records they're stored as. */
 function answers(){

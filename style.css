@@ -17,7 +17,7 @@ h1{font-size:30px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em;text-wra
 input{font:inherit;color:inherit;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--card);padding:10px 14px}
 .field{display:block;width:100%;margin:6px 0}.field text{font-weight:700;font-size:15px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .pos{cursor:pointer}.pos circle{fill:var(--raise);stroke:var(--line);stroke-width:1.5}.pos text{fill:var(--ink)}.pos.p1 circle{fill:var(--accent)}.pos.p1 text{fill:var(--on)}.pos.p2 circle{stroke:var(--accent);stroke-width:4}
-.days{display:grid;gap:8px}.dayrow{display:grid;grid-template-columns:46px 1fr;align-items:center;font-weight:600}
+.days{display:grid;gap:8px}.dayrow{display:grid;grid-template-columns:46px 1fr 1fr 32px;gap:8px;align-items:center;font-weight:600}.dayrow button{background:var(--card);font-weight:600;min-height:52px}.dayrow input{text-align:center;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}
 .big{display:grid;gap:10px}.big button{background:var(--card);text-align:left;padding:14px 16px;border-radius:16px;font-weight:600}.big small{display:block;font-weight:400;color:var(--soft);font-size:14px}.big .on small{color:inherit;opacity:.75}
 .note{background:var(--tint);border-radius:14px;padding:12px 14px;margin-top:16px}.warn{border-left:4px solid var(--bad)}
 .day{background:var(--card);border-radius:18px;padding:12px 14px;margin-top:10px}.day>div:first-child{display:flex;align-items:center;gap:8px}.day b{flex:1;font-size:17px}.day>div:first-child button{min-height:40px;padding:4px 10px;font-size:24px;line-height:1;color:var(--soft)}

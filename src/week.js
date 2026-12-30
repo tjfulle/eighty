@@ -15,11 +15,11 @@ const minutes=(e,day)=>Math.min(routineOf(e)?.min||0,state.profile.days[day]||In
 const color=e=>{const r=routineOf(e),l=r?load(r,state.drills):{};return!e.skill&&l.arm===2?'arm':l.legs===2?'':'light'}
 
 export function weekPage(){
-  const wrong=weekProblems(week,state),{name,daily}=state.profile
+  const wrong=weekProblems(week,state),{name}=state.profile,daily=week.daily.map(d=>d.skill)
   return{
     view:`<h1>${name?esc(name)+'’s week':'Your week'}</h1><p class="soft">Tap a workout to move it. Tap + to add one.</p>${wrong.length?note(wrong.map(esc).join('<br>')):''}
-    ${week.week.map((list,i)=>`<section class="day"><div><b>${DAYS[i]}</b><span class="soft small">${list.length?list.reduce((t,e)=>t+minutes(e,i),0)+' min':daily?'Easy day':'Rest'}</span>${button('addTo',i,'+',{aria:'Add to '+DAYS[i]})}</div>${list.map((e,n)=>button('openEntry',i+':'+n,`<i></i>${esc(nameOf(e))}<span>${minutes(e,i)} min</span>`,{cls:'w '+color(e)})).join('')}</section>`).join('')}
-    ${week.daily.length?note('Every day: 10–15 minutes of throwing and hitting. The app picks the easy or the full one, and your arm rules always come first.'):''}
+    ${week.week.map((list,i)=>`<section class="day"><div><b>${DAYS[i]}</b><span class="soft small">${list.length?list.reduce((t,e)=>t+minutes(e,i),0)+' min':daily.length?'Easy day':'Rest'}</span>${button('addTo',i,'+',{aria:'Add to '+DAYS[i]})}</div>${list.map((e,n)=>button('openEntry',i+':'+n,`<i></i>${esc(nameOf(e))}<span>${minutes(e,i)} min</span>`,{cls:'w '+color(e)})).join('')}</section>`).join('')}
+    ${daily.length?note('Every day: 10–15 minutes of '+daily.join(' and ')+'. The app picks the easy or the full one, and your arm rules always come first.'):''}
     ${fresh?'':button('rebuild','','Build a new week from my profile',{cls:'alt wide'})}`,
     foot:`${button('leaveWeek','','Back',{cls:'alt'})}${button('saveWeek','','Use this week',{cls:'go'})}`
   }

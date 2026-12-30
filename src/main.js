@@ -92,7 +92,7 @@ const press=el=>{const b=el.closest('[data-act]');if(b&&!b.disabled){wakeAudio()
 document.addEventListener('click',e=>press(e.target))
 document.addEventListener('keydown',e=>{if(e.target.matches?.('g[data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();press(e.target)}})
 document.addEventListener('input',e=>{setupInput(e.target);eventInput(e.target);workoutInput(e.target);builderInput(e.target)})
-document.addEventListener('focusin',e=>{if(e.target.dataset?.set)e.target.select()})
+document.addEventListener('focusin',e=>{if(e.target.dataset?.set||e.target.dataset?.minutes)e.target.select()})
 document.addEventListener('focusout',e=>{if(e.target.dataset)setupLeftField(e.target)})
 // The screen stays on during a workout, or the timers and calls would stop. A phone drops this whenever the app is hidden.
 let awake=null

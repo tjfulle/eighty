@@ -47,7 +47,7 @@ const list=[
     one('Timed 60','1 rep',{},{note:'Every other week, when someone can time it.',optional:true})]},
   {id:'agility',n:'Agility',skill:'agility',min:15,focus:'Cuts and reactions',items:[ladder,
     one('Figure 8','4 reps',{sets:4},{note:'Two cones, 10 feet apart. Tight turns, both ways.'}),one('Stop and go','4 reps',{sets:4},{note:'Sprint 10 yards, stop in two steps, go again.'}),
-    one('Called cones','6 reps',{sets:6},{call:'cones',note:'Four cones in a square, 5 yards from you. Number them 1 to 4.'}),
+    one('Called cones','6 reps',{sets:6},{call:'cones'}),
     one('Ball reaction','2 × 6',{sets:2},{note:'Tennis ball off a wall, underhand, and beat the second bounce. With a partner, they drop it.',optional:true})]},
   {id:'strength-a',n:'Strength A',skill:'strength',min:60,focus:'Squat, press, row',items:[
     lifts('Squat','Back squat|Front squat|Goblet squat|Trap bar squat','4 × 4–6',4,4,6,REST),

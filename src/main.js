@@ -22,7 +22,7 @@ function show(next){
   if(next==='week')openWeek(state())
   if(next==='drills'||next==='build')openDrills(state())
   if(next==='workout')resumeWorkout(state())
-  screen=next;redraw(true)
+  screen=next;redraw(true);stayAwake()
 }
 const problem=text=>sheet(`<h1>That didn’t save</h1><p class="soft">${esc(text)}</p><div class="stk">${button('close','','OK',{cls:'go'})}</div>`)
 /** Stores records by key. False, with the reason on screen, if it couldn't. */
@@ -59,6 +59,14 @@ document.addEventListener('keydown',e=>{if(e.target.matches?.('g[data-act]')&&(e
 document.addEventListener('input',e=>{setupInput(e.target);workoutInput(e.target);builderInput(e.target)})
 document.addEventListener('focusin',e=>{if(e.target.dataset?.set)e.target.select()})
 document.addEventListener('focusout',e=>{if(e.target.dataset)setupLeftField(e.target)})
+// The screen stays on during a workout, or the timers and calls would stop. A phone drops this whenever the app is hidden.
+let awake=null
+async function stayAwake(){
+  const on=screen==='workout'&&!document.hidden
+  if(!on){awake?.release();awake=null}
+  else if(!awake||awake.released)awake=await navigator.wakeLock?.request('screen').catch(()=>null)
+}
+document.addEventListener('visibilitychange',stayAwake)
 // A phone left open overnight should wake up on the right day.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&screen==='today')redraw()})
 

@@ -1,6 +1,6 @@
 // The front page: what to do next, everything else he could do, and what he's done today.
 import{dayOf,daysBetween}from'./days.js'
-import{armFeel,armLimit,easierThan,planDay,usesArm}from'./planner.js'
+import{armFeel,easierThan,overLimit,planDay}from'./planner.js'
 import{METRICS}from'./records.js'
 import{load,usable}from'./routines.js'
 import{button,esc,icon,note,sheet,shortDay}from'./ui.js'
@@ -29,7 +29,7 @@ export function todayPage(s){
     <h2>Or pick one</h2><div class="tiles">${SKILLS.map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>d.skill===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
     ${done.length?`<h2>Done today</h2>${done.map(d=>button('session',d.key,`<b>${esc(d.n)}<small>${d.did.length?`${d.did.length} drill${d.did.length===1?'':'s'}`:''}</small></b><span class="soft">${d.min?d.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
     <p class="soft small" style="margin-top:26px">Prototype. Everything is saved on this device only.</p>`,
-    foot:`${button('go','setup','My answers',{cls:'alt'})}${button('go','week','My week',{cls:'alt'})}`
+    foot:`${button('go','setup','Answers',{cls:'alt'})}${button('go','week','Week',{cls:'alt'})}${button('go','drills','Drills',{cls:'alt'})}`
   }
 }
 
@@ -41,9 +41,9 @@ export function skillSheet(s,skill){
 }
 /** What's in a routine, with the button to start it, or why he can't today. */
 export function lookSheet(s,v){
-  const[id,light]=v.split(':'),r=s.routines[id],limit=armLimit(s,dayOf()),stopped=load(r,s.drills).arm>limit.max||!limit.max&&usesArm(r),easier=stopped&&limit.max&&easierThan(s,dayOf(),r)
+  const[id,light]=v.split(':'),r=s.routines[id],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r)
   const line=i=>`<dt>${esc(i.n||s.drills[i.drills[0]]?.n)}</dt><dd>${esc(i.text||(i.use==='all'?i.drills.length+' drills':''))}</dd>`
-  sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p><dl>${r.items.map(line).join('')}</dl>${stopped?note(esc(limit.why),true):usable(r,s.profile,s.drills)?'':note('This one needs gear or a partner you said you don’t have.')}
+  sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p><dl>${r.items.map(line).join('')}</dl>${stopped?note(esc(stopped.why),true):usable(r,s.profile,s.drills)?'':note('This one needs gear or a partner you said you don’t have.')}
   <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})}${button('close','',stopped?'Close':'Cancel')}</div>`)
 }
 export function sessionSheet(s,key){

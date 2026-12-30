@@ -3,7 +3,7 @@ import assert from'node:assert/strict'
 import{addDays,daysBetween,weekStart,weekday}from'../src/days.js'
 import{readAll}from'../src/records.js'
 import{load,usable}from'../src/routines.js'
-import{armLimit,designWeek,planDay,weekProblems}from'../src/planner.js'
+import{armLimit,designWeek,overLimit,planDay,weekProblems}from'../src/planner.js'
 
 const GEAR=['gym','tee','net','feeder','ladder','cones','wall','field'],START='2027-01-04'
 const profile=p=>({positions:['C','SS'],days:[60,60,60,60,60,60,0],goals:['speed','strength'],gear:GEAR,partner:'sometimes',season:'off',daily:true,hard:2,throwDays:5,...p})
@@ -96,4 +96,11 @@ test('every mix of open days makes a week without leg problems',()=>{
   for(let b=1;b<128;b++)for(const min of[30,60,90])for(const goals of[['speed','strength'],['hitting','defense'],['arm','speed']])for(const season of['off','in']){
     const s=setup({days:Array.from({length:7},(_,i)=>b>>i&1?min:0),goals,season});assert.deepEqual(weekProblems(s.plan,s),[],`${b} ${min} ${goals} ${season} ${JSON.stringify(s.plan.week)}`)
   }
+})
+test('routines he built follow the arm rules too',()=>{
+  const s=setup(),own=(skill,drills,more)=>({id:'mine',skill,mine:true,items:drills.map(d=>({drills:[d],use:'one'})),...more}),hard=Object.values(s.drills).find(d=>d.arm===2).id,lift=Object.values(s.drills).find(d=>d.skill==='strength').id
+  assert.ok(overLimit(s,START,own('strength',[lift,lift,hard]))===null===(armLimit(s,START).max===2))
+  s.checks=[{at:++at,day:START,v:'sore'}];assert.equal(overLimit(s,START,own('strength',[lift,lift,hard])).max,1);assert.equal(overLimit(s,START,own('infield',['wall-ball'])),null)
+  s.checks=[{at:++at,day:START,v:'pain'}];assert.ok(overLimit(s,START,own('strength',[lift,lift,'wall-ball'])));assert.equal(overLimit(s,START,own('strength',[lift])),null)
+  s.routines.mine=own('strength',[lift,lift,'wall-ball']);s.plan.week[0]=[{routine:'mine'}];assert.ok(!ids(planDay(s,START)).includes('mine'))
 })

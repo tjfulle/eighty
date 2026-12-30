@@ -14,6 +14,8 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan a
 | `src/main.js` | starts the app and shows the right screen |
 | `src/setup.js`, `src/week.js` | the setup questions, and the week he designs |
 | `src/today.js` | the front page |
+| `src/builder.js` | the drill library, and building a routine |
+| `src/share.js` | a routine as a link, and checking one that comes in |
 | `src/workout.js` | a workout in progress, and finishing it |
 | `src/ui.js`, `src/sound.js` | helpers every screen uses |
 
@@ -26,4 +28,6 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan a
 - Drills and routines are hidden, not deleted.
 - Only store what can't be worked out from something else.
 - The arm rules run last in `planDay`, so nothing can bring back a hard throw.
+- A workout only starts through `start` in `main.js`, which checks the arm rules.
+- A shared link is written by someone else. Only what `share.js` lets through is used.
 - When the shape of the records changes, raise `VERSION`. An older app then refuses to write to the file.

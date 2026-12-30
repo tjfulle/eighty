@@ -45,19 +45,25 @@ export function armLimit(state,day){
 // ---------- The steps ----------
 function context(state,day){
   const loads={},of=r=>loads[r.id]??=load(r,state.drills),lastDone=id=>state.sessions.filter(s=>s.routine===id).at(-1)?.at||0
+  // Routines he built are only used where he put them.
   // The routine asked for if he can do it, else the one of that skill he's gone longest without. Solo ones are the last resort.
   const choose=(entry,maxArm=2)=>{
     const fits=r=>r&&usable(r,state.profile,state.drills)&&of(r).arm<=maxArm,asked=state.routines[entry.routine]
     if(fits(asked))return asked
     const skill=entry.skill||asked?.skill
-    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&fits(r)).sort((a,b)=>!!a.solo-!!b.solo||(entry.easy===b.id)-(entry.easy===a.id)||lastDone(a.id)-lastDone(b.id))[0]
+    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&!r.mine&&fits(r)).sort((a,b)=>!!a.solo-!!b.solo||(entry.easy===b.id)-(entry.easy===a.id)||lastDone(a.id)-lastDone(b.id))[0]
   }
   return{...state,day,of,choose,today:state.sessions.filter(s=>s.day===day),thisWeek:state.sessions.filter(s=>s.day>=weekStart(day)&&s.day<=day),notes:[]}
 }
 /** The easiest way to do this skill within the arm limit, for when a routine asks too much. */
 export const easierThan=(state,day,routine)=>context(state,day).choose({skill:routine.skill},armLimit(state,day).max)
-/** True for the skills that stop completely when his arm hurts. */
-export const usesArm=routine=>ARM_SKILLS.includes(routine.skill)
+/** True if any of it stops completely when his arm hurts. */
+export const usesArm=(routine,drills)=>[routine.skill,...routine.items.flatMap(i=>i.drills).map(id=>drills[id]?.skill)].some(s=>ARM_SKILLS.includes(s))
+/** The arm limit, if this routine is over it today. */
+export function overLimit(state,day,routine){
+  const limit=armLimit(state,day)
+  return load(routine,state.drills).arm>limit.max||!limit.max&&usesArm(routine,state.drills)?limit:null
+}
 const suggest=(entry,routine,why='')=>({entry,routine,why})
 
 // Main workouts: today's from the plan. If today is open, the first one missed this week.
@@ -121,7 +127,7 @@ function protectArm(items,c){
   const out=items.flatMap(q=>{
     if(q.event)return[q]
     const arm=c.of(q.routine).arm
-    if(limit.max===0&&(arm||ARM_SKILLS.includes(q.routine.skill))){held=true;return[]}
+    if(limit.max===0&&(arm||usesArm(q.routine,c.drills))){held=true;return[]}
     if(arm<=left){if(arm===2)left=1;return[q]}
     held=true
     const softer=c.choose({...q.entry,routine:q.entry.easy,skill:q.routine.skill},left)

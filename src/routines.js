@@ -2,13 +2,17 @@ import{slug}from'./drills.js'
 // The shipped routines. A routine only points to drills, by id.
 //
 // Routine: id, n, skill, focus, min, solo (the stand-in when he is alone), items,
+//   list (a page to read, with a clock, instead of something to check off),
 //   arm (when the routine asks more of the arm than its drills say), event (only used around one)
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
 //   dose   {sets, lo, hi, rest} or {sets} or {secs, rounds}, plus text to show
+//   amounts  what to do of each drill, when they differ
 //   n      a name, when the item is more than its one drill. call: the app calls each rep
 const one=(names,text,dose,more)=>({drills:names.split('|').map(slug),use:'one',text,dose,...more})
 const some=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'some'})
 const every=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'all'})
+// 'Jumping jacks~× 20': each drill with its own amount.
+const each=(n,list)=>{const q=list.split('|').map(t=>t.split('~'));return{...every(n,q.map(t=>t[0]).join('|')),amounts:Object.fromEntries(q.map(([d,t])=>[slug(d),t]))}}
 const lifts=(n,names,text,sets,lo,hi,more)=>({...one(names,text,{sets,lo,hi,...more?.dose}),n,...(more?.note?{note:more.note}:{})})
 const s30=names=>names.split('|').map(n=>one(n,'30 s',{secs:30}))
 const REST={dose:{rest:150}}
@@ -24,14 +28,14 @@ const shuffle=every('Shuffle progression','Fielding position, L/R|Backhand, shuf
 const hands=['Hands 1: no glove','Hands 2: with glove','Hands 3: glove to power position'].map(n=>every(n,'Funneling|Short hop, straight on|Short hop, backhand|Short hop, glove side','~5 each'))
 
 const list=[
-  {id:'warmup',n:'Warm-up',skill:'warmup',min:15,items:[
-    every('Raise','Jog, arm circles forward and back|Jumping jacks|High knees, butt kicks, carioca'),
-    every('Mobility','Inchworm push-ups|World’s greatest stretch|Reverse lunge with rotation|Lateral lunge|90/90 hip switches|Open books|Knee-to-wall ankle rocks'),
-    every('Activation','Glute bridge|Side plank|Scap push-ups'),
-    every('Arm care','Pull-aparts|Rows|External rotation at side|External rotation at 90°|D1 diagonal pattern|D2 diagonal pattern|Serratus wall slides'),
-    every('Speed','Pogo hops|A-skips|Lateral bounds, stick landing|Shuffle 3-5-7 to sprint|Crossover step, 10 yd sprint|Build-ups 70, 80, 90%')]},
-  {id:'easy-throw',n:'Easy throw',skill:'throwing',min:15,focus:'Stay loose. Nothing hard.',items:[...s30('Wrist flips|Kneeling figure 8|Kneeling power position|Standing figure 8|Standing power position|Tempo arm swings'),one('Easy catch|Easy throws into a net','5–8 min',{},{note:'Relaxed, comfortable distance. No long toss, no throwing for speed.'})]},
-  {id:'full-throw',n:'Full throwing',skill:'throwing',min:30,focus:'Long toss and quick release',items:[...s30('Wrist flips|Kneeling figure 8|Kneeling power position|Standing figure 8|Standing power position|Tempo arm swings|Boxers|Jump backs|180s|Throw on run'),
+  {id:'warmup',list:true,n:'Warm-up',skill:'warmup',min:15,items:[
+    each('Raise','Jog, arm circles forward and back~2 passes|Jumping jacks~× 20|High knees, butt kicks, carioca~1 pass each'),
+    each('Mobility','Inchworm push-ups~× 5|World’s greatest stretch~5 / side|Reverse lunge with rotation~5 / side|Lateral lunge~6 / side|90/90 hip switches~× 8|Open books~6 / side|Knee-to-wall ankle rocks~8 / side'),
+    each('Activation','Glute bridge~× 10|Side plank~20 s / side|Scap push-ups~× 10'),
+    each('Arm care','Pull-aparts~× 12|Rows~× 12|External rotation at side~10 / arm|External rotation at 90°~8 / arm|D1 diagonal pattern~10 / arm|D2 diagonal pattern~10 / arm|Serratus wall slides~× 10'),
+    each('Speed','Pogo hops~2 × 10|A-skips~2 passes|Lateral bounds, stick landing~4 / side|Shuffle 3-5-7 to sprint~2 / direction|Crossover step, 10 yd sprint~2 / direction|Build-ups 70, 80, 90%~1 each')]},
+  {id:'easy-throw',list:true,n:'Easy throw',skill:'throwing',min:15,focus:'Stay loose. Nothing hard.',items:[...s30('Wrist flips|Kneeling figure 8|Kneeling power position|Standing figure 8|Standing power position|Tempo arm swings'),one('Easy catch|Easy throws into a net','5–8 min',{},{note:'Relaxed, comfortable distance. No long toss, no throwing for speed.'})]},
+  {id:'full-throw',list:true,n:'Full throwing',skill:'throwing',min:30,focus:'Long toss and quick release',items:[...s30('Wrist flips|Kneeling figure 8|Kneeling power position|Standing figure 8|Standing power position|Tempo arm swings|Boxers|Jump backs|180s|Throw on run'),
     one('Long toss progression','Build out'),one('On top from 70′','Pull in'),one('Quick feet, quick release','20 s × 2',{sets:2,secs:20},{note:'Count your throws.'}),every('Position-specific movement','Ground ball|Fly ball')]},
   {id:'speed-a',n:'Speed A',skill:'speed',min:35,focus:'First step and steals',items:[ladder,
     one('Broad jump','4 × 3',{sets:4},{note:'Stick the landing. Measure your best one.'}),one('Box jump','3 × 4',{sets:3},{note:'Step down, don’t jump down. No box? Do squat jumps.'}),one('Lateral bounds','3 × 6 / side',{sets:3},{note:'Stick each landing.'}),

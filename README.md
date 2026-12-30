@@ -1,6 +1,6 @@
 # Eighty
 
-Baseball training for one athlete. Working name. Setup, the week and today's plan work. Doing and logging workouts comes next.
+Baseball training for one athlete. Working name. Setup, the week, today's plan and logging workouts work. GitHub backup, numbers and events pages come next.
 
 | File | What it does |
 |---|---|
@@ -13,7 +13,9 @@ Baseball training for one athlete. Working name. Setup, the week and today's pla
 | `src/days.js` | dates |
 | `src/main.js` | starts the app and shows the right screen |
 | `src/setup.js`, `src/week.js` | the setup questions, and the week he designs |
-| `src/ui.js` | helpers every screen uses |
+| `src/today.js` | the front page |
+| `src/workout.js` | a workout in progress, and finishing it |
+| `src/ui.js`, `src/sound.js` | helpers every screen uses |
 
 `npm test` runs everything. No build step and no dependencies.
 

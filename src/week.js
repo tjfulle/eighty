@@ -18,7 +18,7 @@ export function weekPage(){
   const wrong=weekProblems(week,state),{name,daily}=state.profile
   return{
     view:`<h1>${name?esc(name)+'’s week':'Your week'}</h1><p class="soft">Tap a workout to move it. Tap + to add one.</p>${wrong.length?note(wrong.map(esc).join('<br>')):''}
-    ${week.week.map((list,i)=>`<section class="day"><div><b>${DAYS[i]}</b><span class="soft small">${list.length?list.reduce((t,e)=>t+minutes(e,i),0)+' min':daily?'Easy day':'Rest'}</span>${button('addTo',i,'+',{aria:'Add to '+DAYS[i]})}</div>${list.map((e,n)=>button('open',i+':'+n,`<i></i>${esc(nameOf(e))}<span>${minutes(e,i)} min</span>`,{cls:'w '+color(e)})).join('')}</section>`).join('')}
+    ${week.week.map((list,i)=>`<section class="day"><div><b>${DAYS[i]}</b><span class="soft small">${list.length?list.reduce((t,e)=>t+minutes(e,i),0)+' min':daily?'Easy day':'Rest'}</span>${button('addTo',i,'+',{aria:'Add to '+DAYS[i]})}</div>${list.map((e,n)=>button('openEntry',i+':'+n,`<i></i>${esc(nameOf(e))}<span>${minutes(e,i)} min</span>`,{cls:'w '+color(e)})).join('')}</section>`).join('')}
     ${week.daily.length?note('Every day: 10–15 minutes of throwing and hitting. The app picks the easy or the full one, and your arm rules always come first.'):''}
     ${fresh?'':button('rebuild','','Build a new week from my answers',{cls:'alt wide'})}`,
     foot:`${button('leaveWeek','','Back',{cls:'alt'})}${button('saveWeek','','Use this week',{cls:'go'})}`
@@ -29,7 +29,7 @@ export const weekActions=({redraw,save,leave})=>{
   const days=(act,skip)=>`<div class="chips" style="margin-top:12px">${DAYS.map((d,i)=>i===skip?'':button(act,i,d)).join('')}</div>`
   const done=()=>{closeSheet();redraw()}
   return{
-    open:v=>{[from,at]=v.split(':').map(Number);const e=week.week[from][at],r=routineOf(e);sheet(`<h1>${esc(nameOf(e))}</h1><p class="soft">${esc(e.skill?'Switches between its workouts, and goes easy when your arm needs it.':r?.focus||'')}</p><h2>Move it to</h2>${days('moveTo',from)}<div class="stk">${button('remove','','Remove it',{cls:'alt'})}${button('close','','Cancel')}</div>`)},
+    openEntry:v=>{[from,at]=v.split(':').map(Number);const e=week.week[from][at],r=routineOf(e);sheet(`<h1>${esc(nameOf(e))}</h1><p class="soft">${esc(e.skill?'Switches between its workouts, and goes easy when your arm needs it.':r?.focus||'')}</p><h2>Move it to</h2>${days('moveTo',from)}<div class="stk">${button('remove','','Remove it',{cls:'alt'})}${button('close','','Cancel')}</div>`)},
     moveTo:v=>{const[e]=week.week[from].splice(at,1);if(!week.week[v].some(q=>same(q,e)))week.week[v].push(e);done()},
     remove:()=>{week.week[from].splice(at,1);done()},
     addTo:v=>{

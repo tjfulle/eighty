@@ -54,6 +54,10 @@ function context(state,day){
   }
   return{...state,day,of,choose,today:state.sessions.filter(s=>s.day===day),thisWeek:state.sessions.filter(s=>s.day>=weekStart(day)&&s.day<=day),notes:[]}
 }
+/** The easiest way to do this skill within the arm limit, for when a routine asks too much. */
+export const easierThan=(state,day,routine)=>context(state,day).choose({skill:routine.skill},armLimit(state,day).max)
+/** True for the skills that stop completely when his arm hurts. */
+export const usesArm=routine=>ARM_SKILLS.includes(routine.skill)
 const suggest=(entry,routine,why='')=>({entry,routine,why})
 
 // Main workouts: today's from the plan. If today is open, the first one missed this week.

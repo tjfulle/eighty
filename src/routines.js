@@ -50,7 +50,7 @@ const list=[
     ...s30('Wrist flips'),on([3],{...one('Kneeling figure 8','30 s',{secs:30}),off:true}),on([3],{...one('Kneeling power position','30 s',{secs:30}),off:true}),
     on([1,3],one('Standing figure 8','30 s',{secs:30})),on([1,2],one('Standing power position','30 s',{secs:30})),on([2,3],one('Tempo arm swings','30 s',{secs:30})),
     one('Easy catch','5–8 min',{},{note:'Relaxed, comfortable distance.'}),...s30('Boxers|Jump backs|180s'),
-    on([1],one('Throw on run','30 s',{secs:30})),on([1],one('Fly ball','5 each side',{},{note:'Get behind it, then throw through it.'})),on([1],one('Long toss progression','40–50 throws, out to 120 ft',{},{note:'Some arc, nice and loose. This is distance, not effort.'})),
+    on([1],one('Throw on run','30 s',{secs:30})),on([1],one('Fly ball','5 each side',{},{note:'Get behind it, then throw through it.'})),on([1],one('Long toss progression','40–50 throws',{},{note:'Some arc, nice and loose. This is distance, not effort.'})),
     on([2],one('Quick feet, quick release','20 s × 2',{sets:2,secs:20},{note:'Count your throws.'})),on([2],one('On top from 70′','10 throws',{},{note:'Full effort, regular ball. Use a radar gun if you have one.'})),
     on([3],one('Ground ball','5 each side',{},{note:'Footwork first. Film a few throws and watch them.'})),on([3],one('Easy throws into a net','5 min',{},{note:'When you’re on your own.'}))]},
   {id:'distance-throw',from:'throwing',day:1,arm:1.5,list:true,n:'Throwing: distance',skill:'throwing',min:35,focus:'Long toss, nice and loose',items:[]},

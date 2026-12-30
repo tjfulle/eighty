@@ -4,9 +4,11 @@ export const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
 /** A button that calls the action `act` with `v`. */
 export const button=(act,v,label,{on,cls='',off,aria}={})=>`<button type="button" data-act="${act}" data-v="${esc(v)}" class="${cls}${on?' on':''}" ${on===undefined?'':`aria-pressed="${!!on}"`} ${off?'disabled':''} ${aria?`aria-label="${esc(aria)}"`:''}>${label}</button>`
 export const note=(html,warn)=>`<p class="note${warn?' warn':''}">${html}</p>`
+// On a phone, the keyboard's next arrow would otherwise land on these and pop them open.
+const tapOnly=box=>{if(matchMedia('(pointer:coarse)').matches)box.querySelectorAll('select,[type=date],[type=time]').forEach(el=>{el.tabIndex=-1})}
 export function sheet(html){
   const d=$('#sheet'),top=d.open?d.scrollTop:0
-  d.innerHTML=html
+  d.innerHTML=html;tapOnly($('#sheet'))
   if(!d.open)d.showModal()
   d.scrollTop=top
 }
@@ -16,6 +18,7 @@ export const closeSheet=()=>$('#sheet').close()
 export function page({head='',view,foot},fresh){
   const at=$('#view').scrollTop,f=document.activeElement?.dataset
   $('#head').innerHTML=head;$('#view').innerHTML=view;$('#foot').innerHTML=foot
+  tapOnly($('#view'))
   $('#view').scrollTop=fresh?0:at
   if(!fresh&&f?.act)[...document.querySelectorAll(`#view [data-act="${f.act}"]`)].find(b=>b.dataset.v===f.v)?.focus({preventScroll:true})
 }

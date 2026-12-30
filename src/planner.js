@@ -5,7 +5,10 @@ import{load}from'./routines.js'
 
 export const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const TAPER={noHardThrows:4,lightLegs:4,noLegs:2,practiceTests:14}
-const ARM_SKILLS=['throwing','catching','infield']
+const POSITION_SKILLS={P:'pitching',C:'catching','1B':'firstbase','2B':'infield','3B':'infield',SS:'infield',LF:'outfield',CF:'outfield',RF:'outfield'}
+/** The work that depends on position. Pitching, first base and outfield have no workouts yet. */
+export const POSITION_WORK=[...new Set(Object.values(POSITION_SKILLS))]
+const ARM_SKILLS=['throwing',...POSITION_WORK]
 
 // ---------- The arm ----------
 const eventEnd=e=>addDays(e.day,e.len-1)
@@ -80,15 +83,15 @@ function fromPlan(c){
     const at=matches.map(f=>owed.findIndex(f)).find(n=>n>=0)
     if(at!==undefined)owed.splice(at,1)
   }
-  const shippedThrow=r=>r?.skill==='throwing'&&!r.mine
+  const pitches=positionSkills(c.profile).includes('pitching'),shippedThrow=r=>r?.skill==='throwing'&&!r.mine
   const pick=(q,why)=>{
-    // A full throw whenever his arm allows one. The arm rules turn the rest into easy ones.
-    const r=choose(q.skill==='throwing'&&!q.routine?{routine:'full-throw'}:q.entry)
+    // A full throw whenever his arm allows one, and the arm rules turn the rest into easy ones. A pitcher's hard throws go to pitching.
+    const r=choose(q.skill==='throwing'&&!q.routine?{routine:pitches?'easy-throw':'full-throw'}:q.entry)
     const done=s=>s.skill===r.skill&&(shippedThrow(r)?shippedThrow(routines[s.routine]):!isDaily(q)&&!isDaily(s))
     return r&&!today.some(done)?[suggest(q.entry,r,why)]:[]
   }
   const planned=owed.filter(q=>q.d===i),now=planned.flatMap(q=>pick(q)).filter((q,k,all)=>all.findIndex(x=>x.routine===q.routine||shippedThrow(x.routine)&&shippedThrow(q.routine))===k)
-  if(!plan.week[i].length||planned.some(q=>!isDaily(q))||today.some(s=>!isDaily(s)))return now
+  if(!plan.week[i].length||planned.some(q=>!isDaily(q)&&choose(q.entry))||today.some(s=>!isDaily(s)))return now
   for(const q of owed.filter(q=>q.d<i&&!isDaily(q))){const late=pick(q,`Missed on ${DAYS[q.d]}`);if(late.length&&!overLimit(c,day,late[0].routine)&&legsReady(c,late[0].routine))return[...late,...now]}
   return now
 }
@@ -118,7 +121,9 @@ function protectLegs(items,c){
 }
 function protectArm(items,c){
   const limit=armLimit(c,c.day)
-  let left=c.today.some(s=>s.arm===2)?Math.min(1,limit.max):limit.max,held=false
+  // A bullpen is hard throwing the app doesn't see, so nothing else that day is.
+  const bullpen=c.plan.week[weekday(c.day)].some(e=>e.skill==='pitching')
+  let left=bullpen||c.today.some(s=>s.arm===2)?Math.min(1,limit.max):limit.max,held=false
   const taken=new Set([...c.today.map(s=>s.routine),...items.map(q=>q.routine?.id)])
   const out=items.flatMap(q=>{
     if(q.event)return[q]
@@ -146,29 +151,25 @@ export function planDay(state,day){
 }
 
 // ---------- The week ----------
-const INFIELD=['1B','2B','3B','SS']
-const positionSkill=p=>p==='C'?'catching':INFIELD.includes(p)?'infield':null
-/** The fielding he trains for, main position first. */
-export const fieldingFor=profile=>[...new Set((profile.positions||[]).map(positionSkill).filter(Boolean))]
+/** The position work he does, main position first. */
+export const positionSkills=profile=>[...new Set(profile.positions.map(p=>POSITION_SKILLS[p]))]
 const routineFor=(entry,routines)=>routines[entry.routine]||Object.values(routines).find(r=>r.skill===entry.skill&&!r.solo)
 
 /** What can go in a day, in the order he does it, and the skills each covers. */
-const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],fielding:['catching','infield'],hitting:['hitting'],daily:[]}
+const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],pitching:['pitching'],catching:['catching'],firstbase:['firstbase'],infield:['infield'],outfield:['outfield'],hitting:['hitting'],daily:[]}
 export const KINDS=Object.keys(SKILLS)
 /** The kind an entry belongs to. Routines he built, and things like recovery, have none. */
 export const kindOf=(entry,routines)=>routines[entry.routine]?.mine?undefined:entry.routine==='quick-tee'?'daily':KINDS.find(k=>SKILLS[k].includes(entry.skill||routines[entry.routine]?.skill))
 export const hasKind=(day,kind,routines)=>day.some(e=>kindOf(e,routines)===kind)
 /** The week with one kind on one day turned on or off, and everything else left alone. Versions take turns through the week. */
-export function toggleKind(week,i,kind,{profile,routines}){
+export function toggleKind(week,i,kind,{routines}){
   const used=id=>week.flat().filter(e=>(e.routine||e.skill)===id).length,least=(...ids)=>ids.sort((a,b)=>used(a)-used(b))[0]
-  const entries=hasKind(week[i],kind,routines)||kind==='fielding'&&!fieldingFor(profile).length?[]:{
+  const entries=hasKind(week[i],kind,routines)?[]:{
     speed:()=>[{routine:least('speed-a','speed-b')},{routine:'agility'}],
     strength:()=>[{routine:least('strength-a','strength-b')}],
-    throwing:()=>[{skill:'throwing'}],
-    fielding:()=>[{skill:least(...fieldingFor(profile))}],
     hitting:()=>[{routine:least('hitting-a','hitting-c','hitting-b','hitting-d')}],
     daily:()=>[{routine:'quick-tee'}]
-  }[kind]()
+  }[kind]?.()||[{skill:kind}]
   const place=e=>(KINDS.indexOf(kindOf(e,routines))+1)||KINDS.length+1
   return week.map((d,k)=>k===i?[...d.filter(e=>kindOf(e,routines)!==kind),...entries].sort((a,b)=>place(a)-place(b)):d)
 }
@@ -189,18 +190,20 @@ export function weekProblems(plan,{routines,drills}){
   ]
 }
 
+// `main` and `second` are the work for his two positions.
 const TYPICAL_WEEK=[
   ['speed','throwing','daily'],
   ['strength','throwing','daily'],
   [],
   ['speed','throwing','daily'],
-  ['throwing','fielding','hitting','daily'],
-  ['strength','throwing','fielding','hitting','daily'],
+  ['throwing','main','hitting','daily'],
+  ['strength','throwing','main','second','hitting','daily'],
   []
 ]
-/** The off-season week he starts from. */
+/** The off-season week he starts from. A main pitcher's Friday position work goes to Tuesday, to space his bullpens. */
 export function typicalWeek(state){
+  const[main,second]=positionSkills(state.profile)
   let week=TYPICAL_WEEK.map(()=>[])
-  TYPICAL_WEEK.forEach((kinds,i)=>{for(const k of kinds)if(k!=='fielding'||fieldingFor(state.profile).length)week=toggleKind(week,i,k,state)})
+  TYPICAL_WEEK.forEach((kinds,i)=>{for(const k of kinds){const kind={main,second}[k]||k;if(KINDS.includes(kind))week=toggleKind(week,kind==='pitching'&&i===4?1:i,kind,state)}})
   return{week}
 }

@@ -10,6 +10,7 @@ export function sheet(html){
   if(!d.open)d.showModal()
   d.scrollTop=top
 }
+export const comingSoon=()=>sheet(`<h1>Workouts coming soon</h1><p class="soft">You can still put this in your week.</p><div class="stk">${button('close','','OK',{cls:'go'})}</div>`)
 export const closeSheet=()=>$('#sheet').close()
 /** Fills the page. Keeps the scroll spot and the focused button, unless it's a new page. */
 export function page({head='',view,foot},fresh){

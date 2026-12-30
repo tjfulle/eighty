@@ -6,9 +6,9 @@ import{$,button,sheet,shortDay}from'./ui.js'
 
 export const HOW={exit:'Best off a tee',bat:'From a bat sensor',hand:'From a bat sensor',infield:'Across the diamond',outfield:'With a crow hop',catcher:'Throw to second',pitch:'Fastball off the mound',broad:'Best of three'}
 /** The numbers worth asking this athlete for. */
-export const metricsFor=({positions,pitches})=>Object.keys(METRICS).filter(k=>{
+export const metricsFor=({positions})=>Object.keys(METRICS).filter(k=>{
   const plays=list=>positions.some(p=>list.includes(p))
-  return k==='infield'?plays(['1B','2B','3B','SS']):k==='outfield'?plays(['LF','CF','RF']):k==='catcher'||k==='pop'?plays(['C']):k==='pitch'?pitches:true
+  return k==='infield'?plays(['1B','2B','3B','SS']):k==='outfield'?plays(['LF','CF','RF']):k==='catcher'||k==='pop'?plays(['C']):k==='pitch'?plays(['P']):true
 })
 export const toNumber=text=>parseFloat(String(text).replace(',','.'))
 /** What's wrong with a typed number, or nothing. */

@@ -1,11 +1,11 @@
 // The front page: what to do next, everything else he could do, and what he's done today.
 import{dayOf,daysBetween}from'./days.js'
-import{armFeel,easierThan,overLimit,planDay}from'./planner.js'
+import{POSITION_WORK,armFeel,easierThan,overLimit,planDay,positionSkills}from'./planner.js'
 import{METRICS}from'./records.js'
-import{button,esc,icon,note,sheet,shortDay}from'./ui.js'
+import{button,comingSoon,esc,icon,note,sheet,shortDay}from'./ui.js'
 import{current,feelButtons,setsText}from'./workout.js'
 
-const SKILLS=[['warmup','Warm-up','sun'],['throwing','Throwing','ball'],['speed','Speed','bolt'],['agility','Agility','cone'],['strength','Strength','lift'],['hitting','Hitting','bat'],['catching','Catching','mitt'],['infield','Infield','diamond'],['recovery','Recovery','moon']]
+const SKILLS=[['warmup','Warm-up','sun'],['throwing','Throwing','ball'],['speed','Speed','bolt'],['agility','Agility','cone'],['strength','Strength','lift'],['hitting','Hitting','bat'],['pitching','Pitching','ball'],['catching','Catching','mitt'],['firstbase','First base','diamond'],['infield','Infield','diamond'],['outfield','Outfield','mitt'],['recovery','Recovery','moon']]
 // Soreness often shows up the next day, so ask once in the two days after hard throwing.
 function askArm({sessions,checks},day){
   const hard=sessions.filter(s=>s.arm===2&&s.day<day).at(-1)
@@ -25,7 +25,7 @@ export function todayPage(s,backup){
     <section class="hero"><div>${hero}</section>
     ${rest.length?`<h2>${first||going?'Then':'Today'}</h2>${rest.map(q=>button('look',q.routine.id+(q.light?':light':''),`<b>${q.light?'Light ':''}${esc(q.routine.n)}<small>${esc(q.why||q.routine.focus||'')}</small></b><span class="soft">${q.routine.min} min</span>`,{cls:'today'})).join('')}`:''}
     ${notes.filter(n=>n.text&&!hurt).map(n=>note(esc(n.text))).join('')}${tests?note(`${tests.days} days to go. Practice what they’ll test: ${tests.tests.map(k=>METRICS[k].n.toLowerCase()).join(', ')}.`):''}
-    <h2>Or pick one</h2><div class="tiles">${SKILLS.map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>d.skill===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
+    <h2>Or pick one</h2><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionSkills(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>d.skill===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
     ${done.length?`<h2>Done today</h2>${done.map(d=>button('session',d.key,`<b>${esc(d.n)}<small>${d.did.length?`${d.did.length} drill${d.did.length===1?'':'s'}`:''}</small></b><span class="soft">${d.min?d.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
     <p class="soft small" style="margin-top:26px">Prototype. ${esc(backup)}</p>`,
     foot:`${button('go','week','Week',{cls:'alt'})}${button('go','drills','Drills',{cls:'alt'})}`
@@ -35,13 +35,14 @@ export function todayPage(s,backup){
 // ---------- Sheets ----------
 export function skillSheet(s,skill){
   const list=Object.values(s.routines).filter(r=>r.skill===skill&&!r.event&&!r.hidden)
+  if(!list.length)return comingSoon()
   if(list.length===1)return lookSheet(s,list[0].id)
   sheet(`<h1>${SKILLS.find(k=>k[0]===skill)[1]}</h1><div class="big" style="margin-top:14px">${list.map(r=>{const last=s.sessions.filter(q=>q.routine===r.id).at(-1);return button('look',r.id,`${esc(r.n)}<small>${esc(r.focus||'')}${last?` Last done ${shortDay(last.day)}.`:''}</small>`)}).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`)
 }
 /** What's in a routine, with the button to start it, or why he can't today. */
 export function lookSheet(s,v){
   const[id,light]=v.split(':'),r=s.routines[id],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r)
-  const line=i=>`<dt>${esc(i.n||s.drills[i.drills[0]]?.n)}</dt><dd>${esc(i.text||(i.use==='all'?i.drills.length+' drills':''))}</dd>`
+  const line=i=>`<dt>${esc(i.use==='one'?s.drills[i.drills[0]]?.n:i.n)}</dt><dd>${esc(i.text||(i.use==='all'?i.drills.length+' drills':''))}</dd>`
   sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p><dl>${r.items.map(line).join('')}</dl>${stopped?note(esc(stopped.why),true):''}
   <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})}${button('close','',stopped?'Close':'Cancel')}</div>`)
 }

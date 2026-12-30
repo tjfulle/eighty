@@ -13,6 +13,7 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/days.js` | dates |
 | `src/main.js` | starts the app and shows the right screen |
 | `src/setup.js` | the setup questions, and the profile page that changes them later |
+| `src/pick.js` | what's in each workout, turned on or off |
 | `src/week.js` | the week he trains by, as a grid he can change |
 | `src/metrics.js` | test numbers and how they've changed |
 | `src/events.js` | showcases, tryouts and games |

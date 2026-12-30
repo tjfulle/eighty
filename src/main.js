@@ -4,20 +4,22 @@ import{dayOf}from'./days.js'
 import{eventActions,eventInput,eventsPage}from'./events.js'
 import{metricsActions,metricsPage}from'./metrics.js'
 import{overLimit}from'./planner.js'
+import{openPicks,picksActions,picksPage}from'./pick.js'
 import{readAll}from'./records.js'
+import{pickKey,picksOf,shippedItem}from'./routines.js'
 import{NAME,openStore}from'./store.js'
 import{backupPage,backupStatus,importPage,logOutSheet,settingsActions,settingsPage}from'./settings.js'
 import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage,setupStarted,startPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
 import{lookSheet,sessionSheet,skillSheet,todayPage}from'./today.js'
-import{$,button,closeSheet,esc,page,sheet}from'./ui.js'
-import{openWeek,weekActions,weekPage}from'./week.js'
+import{$,button,closeSheet,comingSoon,esc,page,sheet}from'./ui.js'
+import{openWeek,refreshWeek,weekActions,weekPage}from'./week.js'
 import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInput,workoutPage}from'./workout.js'
 
 let store=openStore()
 const state=()=>readAll(store.records)
 let screen='today',syncProblem=''
-const PAGES={start:startPage,setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
+const PAGES={start:startPage,setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,picks:picksPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
 const redraw=fresh=>page(PAGES[screen](),fresh)
 const home=()=>!store.records.profile?setupStarted()?'setup':'start':!store.records.plan?'week':'today'
 function show(next){
@@ -83,10 +85,18 @@ const ACTIONS={
     disconnect:()=>{store.disconnect();syncProblem='';redraw()}
   }),
   ...weekActions({redraw,leave:()=>show(store.records.plan?'today':'profile'),save:plan=>{const first=!store.records.plan;if(save({plan}))show(first&&!store.sync.token?'backup':'today')}}),
+  picks:kind=>{if(!openPicks(state(),kind))return comingSoon();screen='picks';redraw(true)},
+  // Not through show('week'), which would drop changes to the week he hasn't saved yet.
+  ...picksActions({redraw,save,leave:()=>{refreshWeek(state());screen='week';redraw(true)}}),
   ...builderActions({redraw,save,show,fresh:state,base:()=>location.origin+location.pathname}),
   ...workoutActions({redraw,leave:()=>show('today'),save:record=>save({['s-'+record.at.toString(36)]:record}),
-    // The routine keeps the same choices, with this one first.
-    keepUsual:(id,item,drill)=>{const{key,...r}=state().routines[id];save({['r-'+id]:{...(r.mine?r:{id}),items:r.items.map(i=>i.n===item.n&&i.drills.includes(drill)?{...i,drills:[drill,...i.drills.filter(d=>d!==drill)]}:i)}})}})
+    // The swapped-in drill takes the place of the one it was swapped for.
+    keepUsual:(id,item,drill)=>{
+      const{key,...r}=state().routines[id]
+      if(r.mine)return save({['r-'+id]:{...r,items:r.items.map(i=>i.n===item.n&&i.drills[0]===item.drills[0]?{...i,drills:[drill,...i.drills.filter(d=>d!==drill)]}:i)}})
+      const shipped=shippedItem(id,item),was=pickKey(shipped,item.drills[0])
+      save({['r-'+id]:{id,on:picksOf(r).map(k=>k===was?pickKey(shipped,drill):k)}})
+    }})
 }
 const press=el=>{const b=el.closest('[data-act]');if(b&&!b.disabled){wakeAudio();ACTIONS[b.dataset.act](b.dataset.v)}}
 document.addEventListener('click',e=>press(e.target))

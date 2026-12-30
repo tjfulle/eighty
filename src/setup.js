@@ -7,7 +7,7 @@ import{METRICS}from'./records.js'
 import{NAME}from'./store.js'
 import{$,button,closeSheet,esc,icon,note,sheet}from'./ui.js'
 
-const DRAFT=NAME+'-setup-5'
+const DRAFT=NAME+'-setup-6'
 const EMPTY={name:'',positions:[],hard:1,numbers:{},events:[]}
 const read=()=>{try{return JSON.parse(localStorage.getItem(DRAFT))}catch{return null}}
 let a,step,editing
@@ -29,7 +29,7 @@ const row=(key,options)=>`<div class="seg">${options.map(([v,l])=>pick(key,v,l))
 const named=(options,v)=>options.find(o=>o[0]===v)?.[1]
 const YESNO=[[true,'Yes'],[false,'No']]
 const SIDES=[['R','Right'],['L','Left']]
-const SPOTS={CF:[180,38],LF:[72,72],RF:[288,72],SS:[134,128],'2B':[226,128],'3B':[84,176],P:[180,182],'1B':[276,176],C:[180,272]},LATER=['LF','CF','RF','P']
+const SPOTS={CF:[180,38],LF:[72,72],RF:[288,72],SS:[134,128],'2B':[226,128],'3B':[84,176],P:[180,182],'1B':[276,176],C:[180,272]},LATER=['1B','LF','CF','RF','P']
 const field=()=>`<svg class="field" viewBox="0 0 360 304" role="group" aria-label="Pick your positions"><path d="M180 262 28 110Q180-70 332 110Z" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M180 262 104 186 180 110 256 186Z" fill="none" stroke="var(--soft)" stroke-width="2"/>${Object.entries(SPOTS).map(([p,[x,y]])=>{const n=a.positions.indexOf(p);return`<g class="pos ${['p1','p2'][n]||''}" data-act="spot" data-v="${p}" role="button" tabindex="0" aria-label="${p}${['', ', main',', second'][n+1]}"><circle cx="${x}" cy="${y}" r="24"/><text x="${x}" y="${y}">${p}</text></g>`}).join('')}</svg>`
 const noThrow=()=>a.feel==='pain'||a.injured&&a.cleared===false
 
@@ -37,8 +37,8 @@ const noThrow=()=>a.feel==='pain'||a.injured&&a.cleared===false
 const STEPS=[
   {label:'About you',sum:p=>[p.name,p.grad&&'Class of '+p.grad,p.throws&&'throws '+named(SIDES,p.throws).toLowerCase()],title:'About you',ok:()=>a.grad&&a.throws,
     body:()=>{const y=+dayOf().slice(0,4)+(+dayOf().slice(5,7)>6?1:0);return`<h2>First name</h2><input id="name" value="${esc(a.name)}" maxlength="20" autocomplete="off" aria-label="First name"><h2>Graduation year</h2>${row('grad',[0,1,2,3,4].map(n=>[y+n,y+n]))}<h2>Bats</h2>${row('bats',[...SIDES,['S','Switch']])}<h2>Throws</h2>${row('throws',SIDES)}`}},
-  {label:'Positions',sum:p=>[...p.positions,p.pitches&&!p.positions.includes('P')&&'also pitches'],title:'Where do you play?',text:'Tap your main spot, then your second one. Tap again to clear.',ok:()=>a.positions.length&&a.pitches!==undefined,
-    body:()=>`${field()}<p class="soft" style="text-align:center">${a.positions.length?`Main: <b style="color:var(--accent)">${a.positions[0]}</b>${a.positions[1]?`, second: <b>${a.positions[1]}</b>`:''}`:'Nothing picked yet'}</p>${a.positions.some(p=>LATER.includes(p))?note('Outfield and pitching drills aren’t ready yet. You’ll get everything else.'):''}<h2>Do you pitch?</h2>${row('pitches',YESNO)}${a.pitches&&a.positions.includes('C')?note('Pitching and catching are both hard on your arm. Talk to your coach about how much of each you should do.'):''}`},
+  {label:'Positions',sum:p=>p.positions,title:'Where do you play?',text:'Tap your main spot, then your second one. Tap again to clear.',ok:()=>a.positions.length,
+    body:()=>`${field()}<p class="soft" style="text-align:center">${a.positions.length?`Main: <b style="color:var(--accent)">${a.positions[0]}</b>${a.positions[1]?`, second: <b>${a.positions[1]}</b>`:''}`:'Nothing picked yet'}</p>${a.positions.some(p=>LATER.includes(p))?note('Pitching, first base and outfield workouts are coming soon. You’ll get everything else.'):''}${a.positions.includes('P')&&a.positions.includes('C')?note('Pitching and catching are both hard on your arm. Talk to your coach about how much of each you should do.'):''}`},
   {label:'Arm',sum:p=>[p.injured&&p.cleared===false?'Not cleared to throw':`Hard throwing ${p.hard} day${p.hard===1?'':'s'} a week`],title:'How’s your arm?',text:'This decides how much hard throwing you get.',ok:()=>(editing||a.feel)&&a.injured!==undefined&&(!a.injured||a.cleared!==undefined)&&(noThrow()||a.throwDays!==undefined),
     body:()=>`${editing?'':`<h2 style="margin-top:12px">Right now</h2>${row('feel',[['good','Good'],['tired','Tired'],['sore','Sore'],['pain','Pain']])}`}<h2>Hurt it in the last six months?</h2>${row('injured',YESNO)}${a.injured?`<h2>Are you cleared to throw?</h2>${row('cleared',[[true,'Yes'],[false,'Not yet']])}`:''}${noThrow()?note('No throwing in your plan for now. Talk to your parents or trainer first.'):`<h2>Days a week you throw now</h2>${row('throwDays',[[0,'0–1'],[2,'2–3'],[4,'4–5'],[6,'6–7']])}${a.throwDays<4?note('Hard throwing starts after two weeks of throwing at least four days.'):''}<h2>Hard throwing days a week</h2>${row('hard',[[0,0],[1,1],[2,2]])}<p class="soft small" style="margin-top:8px">Two is the limit, with at least a day between them.</p>`}`},
   {title:'Know any of your numbers?',text:'Leave blank what you don’t know. You can add them later.',ok:()=>!badNumber(),
@@ -82,7 +82,7 @@ export const setupActions=({redraw,finish,cancel})=>{
   const change=fn=>v=>{fn(v);keep();redraw()}
   return{
     answer:change(v=>{const[k,x]=split(v);a[k]=value(x);if(k==='injured'&&!a.injured)delete a.cleared}),
-    spot:change(p=>{const i=a.positions.indexOf(p);i>=0?a.positions.splice(i,1):a.positions.length<2?a.positions.push(p):a.positions[1]=p;if(a.positions.includes('P'))a.pitches=true}),
+    spot:change(p=>{const i=a.positions.indexOf(p);i>=0?a.positions.splice(i,1):a.positions.length<2?a.positions.push(p):a.positions[1]=p}),
     startOver:()=>sheet(`<h1>Start over?</h1><p class="soft">This clears all your answers.</p><div class="stk">${button('startOverYes','','Start over',{cls:'alt'})}${button('close','','Keep going',{cls:'go'})}</div>`),
     startOverYes:()=>{dropDraft();closeSheet();cancel()},
     step:v=>{

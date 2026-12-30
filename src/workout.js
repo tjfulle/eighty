@@ -193,7 +193,7 @@ export function workoutActions({redraw:draw,save,leave,keepUsual}){
     addWarm:v=>{const s=w.did[v].sets,warm=s.filter(q=>q.warm),top=s.find(q=>!q.warm)?.w;s.splice(warm.length,0,{w:top?Math.round(top*WARM[Math.min(warm.length,2)]/5)*5:null,r:w.items[v].dose.lo||1,warm:true});change()},
     swap:v=>sheet(`<h1>${esc(w.items[v].n||'Swap')}</h1><div class="big" style="margin-top:14px">${w.items[v].drills.filter(id=>!drillOf(id).hidden).map(id=>{const last=lastSets(state.sessions,id);return button('swapTo',v+':'+id,`${esc(drillOf(id).n)}<small>${last?'Last time '+esc(setsText(last.sets)):'Not done yet'}</small>`,{on:id===w.did[v].drill})}).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`),
     swapTo:v=>{const i=+v.slice(0,v.indexOf(':')),id=v.slice(v.indexOf(':')+1);if(id!==w.did[i].drill){w.did[i]={drill:id,swapped:true};if(kindOf(w.items[i])==='lift')planLift(i)}w.at=i;closeSheet();change()},
-    usual:v=>{delete w.did[v].swapped;keepUsual(w.routine,w.items[v],w.did[v].drill);change()},
+    usual:v=>{delete w.did[v].swapped;const item=w.items[v],{drill}=w.did[v];keepUsual(w.routine,item,drill);item.drills=[drill,...item.drills.filter(d=>d!==drill)];change()},
     timer:v=>{
       const i=+v,item=w.items[i];w.at=i
       if(timer?.i!==i)timer={i,rounds:item.dose.rounds||[''],n:0,len:item.dose.secs,left:item.dose.secs,phase:'work'}

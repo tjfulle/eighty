@@ -91,3 +91,17 @@ export function load(routine,drills){
   const picks=routine.items.flatMap(i=>i.drills.map(id=>drills[id]).filter(Boolean)),heavy=routine.items.filter(i=>i.drills.some(id=>drills[id]?.legs===2)).length
   return{arm:Math.max(routine.arm||0,...picks.map(d=>d.arm)),legs:heavy>1?2:Math.min(1,Math.max(0,...picks.map(d=>d.legs)))}
 }
+
+// ---------- What he has turned on ----------
+/** Names one drill in one item, since a drill can be in a routine twice. */
+export const pickKey=(item,drill)=>(item.n||item.drills[0])+'/'+drill
+/** The shipped item that a changed one came from. */
+export const shippedItem=(id,item)=>ROUTINES[id].items.find(i=>i.n===item.n&&item.drills.every(d=>i.drills.includes(d)))
+/** What's on in a shipped routine. Until he changes it: the first choice of each 'pick one', and all of everything else. */
+export const picksOf=routine=>routine.on||routine.items.flatMap(i=>(i.use==='one'?i.drills.slice(0,1):i.drills).map(d=>pickKey(shippedItem(routine.id,i),d)))
+/** The items with only what's on. Two lifts on in the same item become two items, and the ones that are off stay as swaps. */
+export const pickedItems=(routine,on)=>routine.items.flatMap(item=>{
+  const isOn=d=>on.includes(pickKey(item,d)),picked=item.drills.filter(isOn)
+  if(!picked.length)return[]
+  return item.use==='one'?picked.map(d=>({...item,drills:[d,...item.drills.filter(q=>!isOn(q))]})):[{...item,drills:picked}]
+})

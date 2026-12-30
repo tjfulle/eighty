@@ -27,7 +27,7 @@ const all=[
   ...lift({legs:1},['Nordic curl','Slider leg curl','Machine leg curl','Standing calf raise','Single-leg calf raise','Seated calf raise']),
   ...lift({},['Barbell bench','DB bench','Incline DB bench','Machine press','Push-up','Barbell row','DB row','Cable row','Chest-supported row','Inverted row','Pull-up','Chin-up','Lat pulldown','Landmine press','DB overhead press','Machine overhead press','Pallof press','Half-kneeling Pallof press','Bear hold shoulder tap','Farmer carry','Suitcase carry','Scoop toss','Shot put throw','Rotational slam','Cable chop','Cable lift']),
 
-  ...group({skill:'hitting'},['Swing activation','Body moves']),
+  ...group({skill:'hitting'},['Swing activation','Body moves','Stride drill','Separation with resistance','Half turns','Full turns','Full turns with timing']),
   ...group({skill:'hitting'},['Swing away','Bat path drill','Get on plane','Knob to knee','Flamingo','Hit pause drill','Separation drill','Crossover drill','Rock the baby','Paint stick drill','Kabooom','Tee warm-up','Inside, middle, away','High and low',['Hit your spot',count('On target',10)]]),
   ...group({skill:'hitting',partner:true},['Soft toss','Bounced ball','Changeup drill','Overhand toss','Mixed toss','Situational hitting',['Challenge round',count('Hard line drives',5)]]),
   ...group({skill:'hitting'},['Slow feeder','Fast feeder']),

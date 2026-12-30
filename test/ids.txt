@@ -197,3 +197,14 @@ cable-chop
 cable-lift
 routine throwing-own
 routine strength-own
+stride-drill
+separation-with-resistance
+half-turns
+full-turns
+full-turns-with-timing
+routine hitting
+routine hitting-1
+routine hitting-2
+routine hitting-3
+routine hitting-4
+routine hitting-own

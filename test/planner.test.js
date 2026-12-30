@@ -14,10 +14,10 @@ const ids=p=>p.items.map(q=>q.event?'event':q.routine.id),armOf=(s,q)=>q.event?0
 const event=(day,more)=>({n:'Showcase',day,len:1,big:true,tests:['sixty'],...more})
 
 test('weekday and week start',()=>{assert.equal(weekday(START),0);assert.equal(weekStart('2027-01-10'),START);assert.equal(addDays('2026-12-31',1),'2027-01-01');assert.equal(daysBetween('2027-03-13','2027-03-15'),2)})
-const DAY=n=>addDays(START,n),main=p=>ids(p).filter(i=>!['easy-throw','quick-tee'].includes(i))
+const DAY=n=>addDays(START,n),main=p=>ids(p).filter(i=>!['easy-throw'].includes(i))
 test('a typical week: gym then skills on weekdays, a long Saturday, Wednesday and Sunday off',()=>{
   const s=setup(),got=[];for(let i=0;i<7;i++){const p=planDay(s,DAY(i));got.push(ids(p).join());for(const q of p.items)s.sessions.push(session(s,DAY(i),q.routine.id))}
-  assert.deepEqual(got,['speed-a,agility,distance-throw,quick-tee','strength-a,full-throw,quick-tee','','speed-b,agility,easy-throw,quick-tee','distance-throw,catching-a,hitting-a,quick-tee','strength-b,full-throw,catching-a,infield-a,hitting-c,quick-tee',''])
+  assert.deepEqual(got,['speed-a,agility,distance-throw,hitting','strength-a,full-throw,hitting','','speed-b,agility,easy-throw,hitting','distance-throw,catching-a,hitting','strength-b,full-throw,catching-a,infield-a,hitting',''])
 })
 test('changing one box leaves everything else alone',()=>{
   const s=setup(),was=s.plan.week;was[0]=[{routine:'agility'},{routine:'hitting-b'},{routine:'recovery'}]
@@ -61,7 +61,7 @@ test('making up a missed workout clears it, not today’s short one',()=>{
   s.sessions.push(session(s,DAY(3),'hitting-a'));assert.ok(!ids(planDay(s,DAY(4))).includes('hitting-a'))
 })
 test('missed throwing isn’t made up, and doesn’t hide a missed lift',()=>{
-  const s=setup();s.plan.week=[[{skill:'throwing'}],[{routine:'strength-a'}],[],[{routine:'quick-tee'}],[],[],[]];assert.deepEqual(ids(planDay(s,DAY(3))),['strength-a','quick-tee'])
+  const s=setup();s.plan.week=[[{skill:'throwing'}],[{routine:'strength-a'}],[],[{routine:'quick-tee'}],[],[],[]];assert.deepEqual(ids(planDay(s,DAY(3))),['strength-a','hitting'])
 })
 test('he can do things out of order without being asked twice',()=>{
   const s=setup();s.sessions.push(session(s,DAY(0),'strength-b'));for(let i=1;i<6;i++)assert.ok(!ids(planDay(s,DAY(i))).includes('strength-b'))
@@ -69,9 +69,9 @@ test('he can do things out of order without being asked twice',()=>{
 })
 test('missed work comes back on a day with nothing big, and short daily work doesn’t',()=>{
   const s=setup();s.plan.week[4]=[{routine:'quick-tee'}];const fri=planDay(s,DAY(4))
-  assert.deepEqual(ids(fri),['speed-a','quick-tee']);assert.match(fri.items[0].why,/Missed on Monday/)
+  assert.deepEqual(ids(fri),['speed-a','hitting']);assert.match(fri.items[0].why,/Missed on Monday/)
 })
-test('missing a short one doesn’t ask for today’s twice',()=>{const s=setup();s.sessions.push(session(s,DAY(1),'quick-tee'));assert.ok(!ids(planDay(s,DAY(1))).includes('quick-tee'))})
+test('missing a short one doesn’t ask for today’s twice',()=>{const s=setup();s.sessions.push(session(s,DAY(1),'quick-tee'));assert.ok(!ids(planDay(s,DAY(1))).includes('hitting'))})
 test('a missed workout never lands on a day off',()=>assert.deepEqual(ids(planDay(setup(),addDays(START,6))).filter(i=>/speed|strength/.test(i)),[]))
 test('pain stops throwing, catching and infield until he says it’s good',()=>{
   const s=setup();s.checks=[{at:++at,day:START,v:'pain'}]
@@ -134,7 +134,7 @@ test('the rules hold in every made-up season',()=>{
 })
 test('the typical week is easy on his legs, with a row for each position he plays',()=>{
   const rows=(...positions)=>{const s=setup({positions});assert.deepEqual(weekProblems(s.plan,s),[]);return Object.fromEntries(KINDS.map(k=>[k,s.plan.week.filter(d=>hasKind(d,k,s.routines)).length]).filter(([,n])=>n))}
-  const always={speed:2,strength:2,throwing:5,hitting:2,daily:5}
+  const always={speed:2,strength:2,throwing:5,hitting:5}
   assert.deepEqual(rows('C','SS'),{...always,catching:2,infield:1});assert.deepEqual(rows('2B','3B'),{...always,infield:2});assert.deepEqual(rows('CF','1B'),{...always,outfield:2,firstbase:1});assert.deepEqual(rows('P'),{...always,pitching:2})
 })
 test('a pitcher only gets easy throwing here, since his bullpens are hard',()=>{
@@ -148,18 +148,11 @@ test('no hard throwing on a bullpen day, and none for a pitcher whose week has n
 test('work with no workouts yet doesn’t get in the way',()=>{
   const s=setup({positions:['P','CF']});s.plan.week=[[{routine:'strength-a'}],[{skill:'pitching'},{skill:'outfield'}],[],[],[],[],[]];assert.deepEqual(weekProblems(s.plan,s),[]);assert.deepEqual(ids(planDay(s,DAY(1))),['strength-a'])
 })
-test('pain stops every kind of position work there is',()=>{for(const p of['C','SS']){const s=setup({positions:[p]});s.checks=[{at:++at,day:DAY(4),v:'pain'}];assert.deepEqual(main(planDay(s,DAY(4))),['hitting-a'])}})
-test('daily hitting stands on its own next to a full session',()=>{
-  const s=setup();s.plan.week[0]=[{routine:'hitting-a'},{routine:'quick-tee'}];assert.deepEqual(ids(planDay(s,START)),['hitting-a','quick-tee'])
-  s.sessions.push(session(s,START,'hitting-a'));assert.deepEqual(ids(planDay(s,START)),['quick-tee'])
-})
-test('finishing a planned hitting day doesn’t bring up a missed workout',()=>{
-  const s=setup(),day=addDays(START,1);s.plan.week[1]=[{routine:'hitting-a'}];s.sessions.push(session(s,day,'hitting-a'));assert.ok(!ids(planDay(s,day)).includes('speed-a'))
-})
-test('easy hitting doesn’t use up a planned hitting day',()=>{
-  const s=setup(),day=START;s.plan.week[0]=[{routine:'hitting-b'},{routine:'quick-tee'}]
-  s.sessions.push(session(s,day,'quick-tee'));assert.ok(ids(planDay(s,day)).includes('hitting-b'))
-  s.sessions.push(session(s,day,'hitting-c'));assert.ok(!ids(planDay(s,day)).some(i=>/hitting|tee/.test(i)))
+test('pain stops every kind of position work there is',()=>{for(const p of['C','SS']){const s=setup({positions:[p]});s.checks=[{at:++at,day:DAY(4),v:'pain'}];assert.deepEqual(main(planDay(s,DAY(4))),['hitting'])}})
+test('a hitting day is one line, and any hitting workout finishes it',()=>{
+  const s=setup();s.plan.week[0]=[{routine:'hitting-a'},{routine:'quick-tee'}];assert.deepEqual(ids(planDay(s,START)),['hitting'],'a week saved with the old daily and full hitting')
+  for(const id of['hitting-1','hitting-4','quick-tee','hitting-own']){s.sessions=[session(s,START,id)];assert.deepEqual(ids(planDay(s,START)),[],id)}
+  s.sessions=[session(s,START,'hitting-1')];assert.ok(ids(planDay(s,DAY(1))).includes('hitting'),'the next day has its own')
 })
 test('routines he built follow the arm rules too',()=>{
   const s=setup(),own=(skill,drills,more)=>({id:'mine',skill,mine:true,items:drills.map(d=>({drills:[d],use:'one'})),...more}),hard=Object.values(s.drills).find(d=>d.arm===2).id,lift=Object.values(s.drills).find(d=>d.skill==='strength').id
@@ -171,7 +164,7 @@ test('routines he built follow the arm rules too',()=>{
 test('his own day can be swapped in for the usual one',()=>{
   const own=(skill,...drills)=>({['r-'+skill+'-own']:{id:skill+'-own',on:[],added:drills}}),s=readAll({profile:profile(),...own('strength','goblet-squat'),...own('throwing','boxers','on-top-from-70')}),was=typicalWeek(s).week
   const week=toggleKind(toggleKind(was,1,'strength',s,'strength-own'),0,'throwing',s,'throwing-own');s.plan={week}
-  assert.deepEqual(week[1].map(e=>e.routine||e.skill),['strength-own','throwing','quick-tee']);assert.deepEqual(week.slice(2),was.slice(2))
+  assert.deepEqual(week[1].map(e=>e.routine||e.skill),['strength-own','throwing','hitting']);assert.deepEqual(week.slice(2),was.slice(2))
   assert.ok(ids(planDay(s,DAY(1))).includes('strength-own'));assert.ok(ids(planDay(s,START)).includes('throwing-own'))
   s.sessions=[session(s,START,'throwing-own',{arm:1})];assert.ok(ids(planDay(s,DAY(1))).includes('distance-throw'),'the cycle carries on from where it was')
   s.sessions=[];s.checks=[{at:1,day:START,v:'sore'}];const sore=ids(planDay(s,START));assert.ok(sore.includes('easy-throw')&&!sore.includes('throwing-own'))

@@ -2,7 +2,7 @@
 import{DAYS,KINDS,POSITION_WORK,hasKind,kindOf,positionSkills,toggleKind,typicalWeek,weekProblems}from'./planner.js'
 import{button,esc,note,sheet}from'./ui.js'
 
-const NAMES={speed:'Speed & agility',strength:'Strength',throwing:'Throwing',pitching:'Pitching',catching:'Catching',firstbase:'1B skills',infield:'IF skills',outfield:'OF skills',hitting:'Full hitting',daily:'Daily hitting'}
+const NAMES={speed:'Speed & agility',strength:'Strength',throwing:'Throwing',pitching:'Pitching',catching:'Catching',firstbase:'1B skills',infield:'IF skills',outfield:'OF skills',hitting:'Hitting'}
 let week,state,kinds,others
 
 export function openWeek(from){
@@ -16,10 +16,10 @@ export function openWeek(from){
 /** Takes in changed workouts, and keeps the week as it is on screen. */
 export const refreshWeek=from=>{state=from}
 
-/** What a day's strength, throwing or hitting can be swapped for. His own only once there's something in it. */
+/** What a day's strength or throwing can be swapped for. His own only once there's something in it. */
 const choices=kind=>[...(kind==='throwing'?[{id:'',n:'Cycle'}]:[]),...Object.values(state.routines).filter(r=>kindOf({routine:r.id},state.routines)===kind&&!r.from&&!r.checklist&&!r.hidden&&(!r.solo||r.own&&r.items.length))]
 function swapSheet(){
-  const rows=week.map((d,i)=>[i,['strength','throwing','hitting'].filter(k=>hasKind(d,k,state.routines)&&choices(k).length>1)]).filter(([,kinds])=>kinds.length)
+  const rows=week.map((d,i)=>[i,['strength','throwing'].filter(k=>hasKind(d,k,state.routines)&&choices(k).length>1)]).filter(([,kinds])=>kinds.length)
   sheet(`<h1>Swap a workout</h1>${rows.map(([i,kinds])=>`<h2>${DAYS[i]}</h2>${kinds.map(k=>{
     const now=week[i].find(e=>kindOf(e,state.routines)===k),list=choices(k),on=list.find(r=>r.id===now.routine)||list[0]
     return`<p class="soft swap">${NAMES[k]}</p><div class="chips">${list.map(r=>button('swapDay',[i,k,r.id].join(':'),esc(r.own?'My own':r.n),{on:r===on})).join('')}</div>`

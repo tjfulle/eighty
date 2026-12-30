@@ -4,7 +4,8 @@ import{slug}from'./drills.js'
 // Routine: id, n, skill, focus, min, solo (only done when he picks it), items,
 //   list (a page to read, with a clock, instead of something to check off),
 //   checklist (only a list to turn on and off), from and day (a day that takes its items from a checklist),
-//   own (empty until he fills it), arm (when the routine asks more of the arm than its drills say), event (only used around one)
+//   own (empty until he fills it), choice (stands for the skill in his week, and he picks the workout that day),
+//   arm (when the routine asks more of the arm than its drills say), event (only used around one)
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
 //   dose   {sets, lo, hi, rest} or {sets} or {secs, rounds}, plus text to show
 //   amounts  what to do of each drill, when they differ
@@ -28,6 +29,9 @@ const challenge=one('Challenge round','5 swings',{},{note:'Count hard line drive
 const activation=one('Swing activation','30 s each, no swings',{secs:30,rounds:['See saw','Half turn','Full turn']})
 const moves=rounds=>one('Body moves','2 min each, no ball',{secs:120,rounds},{note:'In front of a mirror if you can.'})
 const tee=(names,note='Start with Swing away, then pick 2–4 drills.')=>some('Tee','Swing away|'+names,'10 swings each',{},{note})
+// 'Half turns~5': minutes of each, with a timer.
+const mirror=list=>list.split('|').map(q=>{const[d,m]=q.split('~');return one(d,m+' min, no ball',{secs:m*60},{note:'In front of a mirror if you can.'})})
+const swings=(names,more='')=>every('Swings','Swing away|'+names,'10 swings each',{},{note:'Good swings beat more swings. Got time? Go through it twice.'+more})
 const rounds=(name,note)=>one(name,'2–3 rounds × 5–8',{sets:3},{note})
 const shuffle=every('Shuffle progression','Fielding position, L/R|Backhand, shuffle left|Forehand, shuffle right|Ready position to sprint|Lateral, hand in glove|Lateral to scap squeeze|Lateral to throw','Down and back each')
 const hands=['Hands 1: no glove','Hands 2: with glove','Hands 3: glove to power position'].map(n=>every(n,'Funneling|Short hop, straight on|Short hop, backhand|Short hop, glove side','~5 each'))
@@ -81,12 +85,19 @@ const list=[
     lifts('Carry','Farmer carry|Suitcase carry','3 × 30 yd',3),
     lifts('Rotational core','Cable chop|Cable lift','3 × 8 / side',3,8,8,{note:'Turn from your hips, not your arms.'})]},
   {id:'strength-own',own:true,solo:true,n:'My strength day',skill:'strength',focus:'The one you built',items:[]},
-  {id:'quick-tee',n:'Quick tee',skill:'hitting',min:15,focus:'Stay loose, about 30 swings',items:[activation,tee('Bat path drill|Get on plane|Knob to knee|Flamingo|Hit pause drill','Swing away, then one drill.'),spot]},
-  {id:'hitting-a',n:'Hitting A',skill:'hitting',min:30,focus:'Home tee: path and plane',items:[moves(['Separation drill','Half turns','Full turns']),tee('Bat path drill|Get on plane|Knob to knee|Crossover drill|Rock the baby'),one('Inside, middle, away','5 swings each',{},{note:'Move the tee: inside pitch out front, away pitch deeper.'}),spot]},
-  {id:'hitting-b',n:'Hitting B',skill:'hitting',min:30,focus:'Cage: build up speed',items:[activation,one('Tee warm-up','10 swings'),some('Toss drills','Soft toss|Slow feeder|Bounced ball|Changeup drill','10 swings each',{},{note:'Pick one or two.'}),
+  {id:'hitting',choice:true,n:'Hitting',skill:'hitting',focus:'You pick the workout',items:[]},
+  {id:'hitting-1',n:'Hitting 1',skill:'hitting',min:30,focus:'Start here: load and stride',items:[...mirror('Stride drill~5|Separation drill~5|Full turns~5'),swings('Rock the baby|Crossover drill|Knob to knee|Hit pause drill|Bat path drill')]},
+  {id:'hitting-2',n:'Hitting 2',skill:'hitting',min:30,focus:'Swing path and finish',items:[...mirror('Stride drill~3|Separation drill~3|Half turns~5|Full turns~5'),swings('Knob to knee|Hit pause drill|Bat path drill|Get on plane|Paint stick drill')]},
+  {id:'hitting-3',n:'Hitting 3',skill:'hitting',min:30,focus:'Balance and timing',items:[...mirror('Stride drill~3|Separation with resistance~3|Half turns~3|Full turns~3|Full turns with timing~5'),swings('Knob to knee|Flamingo|Bat path drill|Get on plane|Changeup drill',' Someone tosses for the changeup drill.')]},
+  {id:'hitting-4',n:'Hitting 4',skill:'hitting',min:30,focus:'Adjust to a moving ball',items:[...mirror('Separation with resistance~3|Half turns~3|Full turns~3|Full turns with timing~5'),swings('Flamingo|Bat path drill|Get on plane|Changeup drill|Bounced ball',' Someone tosses for the last two.')]},
+  {id:'quick-tee',n:'Tee at home',skill:'hitting',min:15,focus:'Just you and a tee, about 40 swings',items:[activation,tee('Bat path drill|Get on plane|Knob to knee|Flamingo|Hit pause drill','Swing away, then two drills.'),spot]},
+  {id:'hitting-own',own:true,solo:true,n:'My hitting day',skill:'hitting',focus:'The one you built',items:[]},
+  // Replaced by the four above. Their drills still get their amounts from here.
+  {id:'hitting-a',hidden:true,n:'Hitting A',skill:'hitting',min:30,focus:'Home tee: path and plane',items:[moves(['Separation drill','Half turns','Full turns']),tee('Bat path drill|Get on plane|Knob to knee|Crossover drill|Rock the baby'),one('Inside, middle, away','5 swings each',{},{note:'Move the tee: inside pitch out front, away pitch deeper.'}),spot]},
+  {id:'hitting-b',hidden:true,n:'Hitting B',skill:'hitting',min:30,focus:'Cage: build up speed',items:[activation,one('Tee warm-up','10 swings'),some('Toss drills','Soft toss|Slow feeder|Bounced ball|Changeup drill','10 swings each',{},{note:'Pick one or two.'}),
     rounds('Overhand toss|Slow feeder','Medium speed. Third round is optional.'),rounds('Fast feeder','Go up in speed each round. Third round is optional.'),{...challenge,optional:true}]},
-  {id:'hitting-c',n:'Hitting C',skill:'hitting',min:30,focus:'Home tee: lower half and timing',items:[moves(['Stride drill','Separation with resistance','Full turns with timing']),tee('Flamingo|Hit pause drill|Paint stick drill|Knob to knee|Kabooom'),one('High and low','5 swings each',{},{note:'Move the tee, keep the same swing.'}),spot]},
-  {id:'hitting-d',n:'Hitting D',skill:'hitting',min:30,focus:'Cage: compete',items:[activation,one('Tee warm-up','10 swings'),rounds('Mixed toss|Slow feeder','A thrower mixes speed and location. On the feeder, change speed each round.'),rounds('Fast feeder','Game speed. Third round is optional.'),
+  {id:'hitting-c',hidden:true,n:'Hitting C',skill:'hitting',min:30,focus:'Home tee: lower half and timing',items:[moves(['Stride drill','Separation with resistance','Full turns with timing']),tee('Flamingo|Hit pause drill|Paint stick drill|Knob to knee|Kabooom'),one('High and low','5 swings each',{},{note:'Move the tee, keep the same swing.'}),spot]},
+  {id:'hitting-d',hidden:true,n:'Hitting D',skill:'hitting',min:30,focus:'Cage: compete',items:[activation,one('Tee warm-up','10 swings'),rounds('Mixed toss|Slow feeder','A thrower mixes speed and location. On the feeder, change speed each round.'),rounds('Fast feeder','Game speed. Third round is optional.'),
     {...one('Situational hitting','3–5 swings each',{},{note:'Two strikes. Runner on second, no outs: right side. Runner on third, one out: drive it deep. Hit and run.'}),optional:true},{...challenge,optional:true}]},
   {id:'catching-a',arm:1,n:'Catching A',skill:'catching',min:45,focus:'Receive and block',items:[
     every('Receiving','Barehand short hops|Glove inside and outside|Glove high and low','15 min',{secs:900},{note:'Finish with random locations and speeds.'}),

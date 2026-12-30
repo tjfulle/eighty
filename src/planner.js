@@ -70,8 +70,8 @@ export function overLimit(state,day,routine){
 }
 const suggest=(entry,routine,why='')=>({entry,routine,why})
 
-/** Daily work: throwing and quick hitting. It's skipped when missed, and doesn't count as the day's big work. */
-const isDaily=({routine,skill})=>skill==='throwing'||routine==='quick-tee'
+/** Daily work: throwing and hitting. It's skipped when missed, and doesn't count as the day's big work. */
+const isDaily=({skill})=>['throwing','hitting'].includes(skill)
 
 const THROWS=['distance-throw','full-throw','easy-throw']
 /** The next day of the throwing cycle. It follows what he last did, not the calendar. */
@@ -88,14 +88,14 @@ function fromPlan(c){
     const at=matches.map(f=>owed.findIndex(f)).find(n=>n>=0)
     if(at!==undefined)owed.splice(at,1)
   }
-  const pitches=positionSkills(c.profile).includes('pitching'),shippedThrow=r=>r?.skill==='throwing'&&!r.mine
+  const pitches=positionSkills(c.profile).includes('pitching'),shipped=r=>r&&isDaily(r)&&!r.mine
   const pick=(q,why)=>{
     // A pitcher's hard throws go to pitching, so he only gets the easy day.
-    const cycles=q.skill==='throwing'&&(!q.routine||THROWS.includes(q.routine)),r=cycles?choose({routine:pitches?'easy-throw':nextThrow(c.sessions)},pitches?1:2):choose(q.entry)
-    const done=s=>s.skill===r.skill&&(shippedThrow(r)?shippedThrow(routines[s.routine]):!isDaily(q)&&!isDaily(s))
+    const cycles=q.skill==='throwing'&&(!q.routine||THROWS.includes(q.routine)),r=cycles?choose({routine:pitches?'easy-throw':nextThrow(c.sessions)},pitches?1:2):q.skill==='hitting'&&!routines[q.routine]?.mine?routines.hitting:choose(q.entry)
+    const done=s=>s.skill===r.skill&&(shipped(r)?shipped(routines[s.routine]):!isDaily(q)&&!isDaily(s))
     return r&&!today.some(done)?[suggest(q.entry,r,why)]:[]
   }
-  const planned=owed.filter(q=>q.d===i),now=planned.flatMap(q=>pick(q)).filter((q,k,all)=>all.findIndex(x=>x.routine===q.routine||shippedThrow(x.routine)&&shippedThrow(q.routine))===k)
+  const planned=owed.filter(q=>q.d===i),now=planned.flatMap(q=>pick(q)).filter((q,k,all)=>all.findIndex(x=>x.routine===q.routine||shipped(x.routine)&&shipped(q.routine)&&x.routine.skill===q.routine.skill)===k)
   if(!plan.week[i].length||planned.some(q=>!isDaily(q)&&choose(q.entry))||today.some(s=>!isDaily(s)))return now
   for(const q of owed.filter(q=>q.d<i&&!isDaily(q))){const late=pick(q,`Missed on ${DAYS[q.d]}`);if(late.length&&!overLimit(c,day,late[0].routine)&&legsReady(c,late[0].routine))return[...late,...now]}
   return now
@@ -161,19 +161,17 @@ export const positionSkills=profile=>[...new Set(profile.positions.map(p=>POSITI
 const routineFor=(entry,routines)=>routines[entry.routine]||Object.values(routines).find(r=>r.skill===entry.skill&&!r.solo&&!r.checklist)
 
 /** What can go in a day, in the order he does it, and the skills each covers. */
-const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],pitching:['pitching'],catching:['catching'],firstbase:['firstbase'],infield:['infield'],outfield:['outfield'],hitting:['hitting'],daily:[]}
+const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],pitching:['pitching'],catching:['catching'],firstbase:['firstbase'],infield:['infield'],outfield:['outfield'],hitting:['hitting']}
 export const KINDS=Object.keys(SKILLS)
 /** The kind an entry belongs to. Routines he built, and things like recovery, have none. */
-export const kindOf=(entry,routines)=>routines[entry.routine]?.mine?undefined:entry.routine==='quick-tee'?'daily':KINDS.find(k=>SKILLS[k].includes(entry.skill||routines[entry.routine]?.skill))
+export const kindOf=(entry,routines)=>routines[entry.routine]?.mine?undefined:KINDS.find(k=>SKILLS[k].includes(entry.skill||routines[entry.routine]?.skill))
 export const hasKind=(day,kind,routines)=>day.some(e=>kindOf(e,routines)===kind)
 /** The week with one kind on one day turned on or off, and everything else left alone. Versions take turns through the week, unless `id` says which one goes there. */
 export function toggleKind(week,i,kind,{routines},id){
   const used=id=>week.flat().filter(e=>(e.routine||e.skill)===id).length,least=(...ids)=>ids.sort((a,b)=>used(a)-used(b))[0]
   const entries=id?[{routine:id}]:hasKind(week[i],kind,routines)?[]:{
     speed:()=>[{routine:least('speed-a','speed-b')},{routine:'agility'}],
-    strength:()=>[{routine:least('strength-a','strength-b')}],
-    hitting:()=>[{routine:least('hitting-a','hitting-c','hitting-b','hitting-d')}],
-    daily:()=>[{routine:'quick-tee'}]
+    strength:()=>[{routine:least('strength-a','strength-b')}]
   }[kind]?.()||[{skill:kind}]
   const place=e=>(KINDS.indexOf(kindOf(e,routines))+1)||KINDS.length+1
   return week.map((d,k)=>k===i?[...d.filter(e=>kindOf(e,routines)!==kind),...entries].sort((a,b)=>place(a)-place(b)):d)
@@ -191,18 +189,18 @@ export function weekProblems(plan,{routines,drills}){
   const week=plan.week.map(d=>d.map(e=>routineFor(e,routines)).filter(Boolean))
   return[
     ...legProblems(week.map(d=>d.filter(r=>load(r,drills).legs===2).map(r=>r.skill))),
-    ...(week.every(d=>d.some(r=>!isDaily({routine:r.id,skill:r.skill})))?['Keep one day easy.']:[])
+    ...(week.every(d=>d.some(r=>!isDaily(r)))?['Keep one day easy.']:[])
   ]
 }
 
 // `main` and `second` are the work for his two positions.
 const TYPICAL_WEEK=[
-  ['speed','throwing','daily'],
-  ['strength','throwing','daily'],
+  ['speed','throwing','hitting'],
+  ['strength','throwing','hitting'],
   [],
-  ['speed','throwing','daily'],
-  ['throwing','main','hitting','daily'],
-  ['strength','throwing','main','second','hitting','daily'],
+  ['speed','throwing','hitting'],
+  ['throwing','main','hitting'],
+  ['strength','throwing','main','second','hitting'],
   []
 ]
 /** The off-season week he starts from. A main pitcher's Friday position work goes to Tuesday, to space his bullpens. */

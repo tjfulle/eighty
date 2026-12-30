@@ -56,3 +56,7 @@ test('a drill he adds comes with the amount it has in a shipped workout',()=>{
   const items=readAll({'r-strength-own':{id:'strength-own',on:[],added:['open-books','nordic-curl','seated-calf-raise']},'r-throwing-own':{id:'throwing-own',on:[],added:['boxers','on-top-from-70']}}).routines
   assert.deepEqual(items['strength-own'].items.map(i=>i.text),['6 / side','3 × 4–6','3 × 8–10']);assert.deepEqual(items['throwing-own'].items[0].dose,{secs:30});assert.equal(load(items['throwing-own'],DRILLS).arm,2)
 })
+test('four hitting workouts build the swing, and one needs only a tee',()=>{
+  const {routines:r,drills}=readAll({}),partner=id=>r[id].items.flatMap(i=>i.drills).filter(d=>drills[d].partner)
+  for(const n of[1,2,3,4])assert.equal(r['hitting-'+n].items.at(-1).drills.length,6);assert.deepEqual(['hitting-1','hitting-2','quick-tee'].flatMap(partner),[]);assert.deepEqual(partner('hitting-3'),['changeup-drill'])
+})

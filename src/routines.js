@@ -30,10 +30,9 @@ const reps=(n,names,text,sets,rest,note)=>one(names,text,{sets,rest},{n,...(note
 const spot=one('Hit your spot','10 swings',{},{note:'Pick a spot on the net. Count the hard ones that hit it. Beat last time.'})
 const challenge=one('Challenge round','5 swings',{},{note:'Count hard line drives. Beat last time.'})
 const activation=one('Swing activation','30 s each, no swings',{secs:30,rounds:['See saw','Half turn','Full turn']})
-const moves=rounds=>one('Body moves','2 min each, no ball',{secs:120,rounds},{note:'In front of a mirror if you can.'})
+const moves=rounds=>one('Body moves','30 s each, no ball',{secs:30,rounds},{note:'In front of a mirror if you can.'})
 const tee=(names,note='Start with Swing away, then pick 2–4 drills.')=>some('Tee','Swing away|'+names,'10 swings each',{},{note})
-// 'Half turns~5': minutes of each, with a timer.
-const mirror=list=>list.split('|').map(q=>{const[d,m]=q.split('~');return one(d,m+' min, no ball',{secs:m*60},{note:'In front of a mirror if you can.'})})
+const mirror=names=>names.split('|').map(n=>one(n,'30 s, no ball',{secs:30},{note:'In front of a mirror if you can.'}))
 const swings=(names,more='')=>every('Swings','Swing away|'+names,'10 swings each',{},{note:'Good swings beat more swings. Got time? Go through it twice.'+more})
 const rounds=(name,note)=>one(name,'2–3 rounds × 5–8',{sets:3},{note})
 const shuffle=every('Shuffle progression','Fielding position, L/R|Backhand, shuffle left|Forehand, shuffle right|Ready position to sprint|Lateral, hand in glove|Lateral to scap squeeze|Lateral to throw','Down and back each')
@@ -98,10 +97,10 @@ const list=[
     lifts('Rotational core','Cable chop|Cable lift','3 × 8 / side',3,8,8,{note:'Turn from your hips, not your arms.'})]},
   {id:'strength-own',own:true,solo:true,n:'My strength day',skill:'strength',focus:'The one you built',items:[]},
   {id:'hitting',choice:true,n:'Hitting',skill:'hitting',focus:'You pick the workout',items:[]},
-  {id:'hitting-1',n:'Hitting 1',skill:'hitting',min:30,focus:'Start here: load and stride',items:[...mirror('Stride drill~5|Separation drill~5|Full turns~5'),swings('Rock the baby|Crossover drill|Knob to knee|Hit pause drill|Bat path drill')]},
-  {id:'hitting-2',n:'Hitting 2',skill:'hitting',min:30,focus:'Swing path and finish',items:[...mirror('Stride drill~3|Separation drill~3|Half turns~5|Full turns~5'),swings('Knob to knee|Hit pause drill|Bat path drill|Get on plane|Paint stick drill')]},
-  {id:'hitting-3',n:'Hitting 3',skill:'hitting',min:30,focus:'Balance and timing',items:[...mirror('Stride drill~3|Separation with resistance~3|Half turns~3|Full turns~3|Full turns with timing~5'),swings('Knob to knee|Flamingo|Bat path drill|Get on plane|Changeup drill',' Someone tosses for the changeup drill.')]},
-  {id:'hitting-4',n:'Hitting 4',skill:'hitting',min:30,focus:'Adjust to a moving ball',items:[...mirror('Separation with resistance~3|Half turns~3|Full turns~3|Full turns with timing~5'),swings('Flamingo|Bat path drill|Get on plane|Changeup drill|Bounced ball',' Someone tosses for the last two.')]},
+  {id:'hitting-1',n:'Hitting 1',skill:'hitting',min:20,focus:'Start here: load and stride',items:[...mirror('Stride drill|Separation drill|Full turns'),swings('Rock the baby|Crossover drill|Knob to knee|Hit pause drill|Bat path drill')]},
+  {id:'hitting-2',n:'Hitting 2',skill:'hitting',min:20,focus:'Swing path and finish',items:[...mirror('Stride drill|Separation drill|Half turns|Full turns'),swings('Knob to knee|Hit pause drill|Bat path drill|Get on plane|Paint stick drill')]},
+  {id:'hitting-3',n:'Hitting 3',skill:'hitting',min:20,focus:'Balance and timing',items:[...mirror('Stride drill|Separation with resistance|Half turns|Full turns|Full turns with timing'),swings('Knob to knee|Flamingo|Bat path drill|Get on plane|Changeup drill',' Someone tosses for the changeup drill.')]},
+  {id:'hitting-4',n:'Hitting 4',skill:'hitting',min:20,focus:'Adjust to a moving ball',items:[...mirror('Separation with resistance|Half turns|Full turns|Full turns with timing'),swings('Flamingo|Bat path drill|Get on plane|Changeup drill|Bounced ball',' Someone tosses for the last two.')]},
   {id:'quick-tee',n:'Tee at home',skill:'hitting',min:15,focus:'Just you and a tee, about 40 swings',items:[activation,tee('Bat path drill|Get on plane|Knob to knee|Flamingo|Hit pause drill','Swing away, then two drills.'),spot]},
   {id:'hitting-own',own:true,solo:true,n:'My hitting day',skill:'hitting',focus:'The one you built',items:[]},
   // Replaced by the four above. Their drills still get their amounts from here.

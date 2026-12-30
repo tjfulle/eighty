@@ -5,7 +5,7 @@ import{eventList,putEvent}from'./events.js'
 import{HOW,metricsFor,numberProblem,toNumber}from'./metrics.js'
 import{METRICS}from'./records.js'
 import{NAME}from'./store.js'
-import{$,button,closeSheet,esc,face,icon,note,sheet,shortDay}from'./ui.js'
+import{$,button,closeSheet,esc,face,icon,note,pickField,sheet,shortDay}from'./ui.js'
 
 const DRAFT=NAME+'-setup-6'
 const EMPTY={name:'',positions:[],hard:1,numbers:{},events:[]}
@@ -44,7 +44,7 @@ const outside=(key,min,max,name)=>{const v=toNumber(a[key]);return a[key]&&!(v>=
 const STEPS=[
   {label:'About you',sum:p=>[p.born&&'born '+shortDay(p.born,{month:'short',day:'numeric',year:'numeric'}),tall(p.height),p.weight&&p.weight+' lb',p.bats&&'bats '+named([...SIDES,['S','switch']],p.bats).toLowerCase(),p.throws&&'throws '+named(SIDES,p.throws).toLowerCase(),p.grad&&'Class of '+p.grad],title:'About you',bad:()=>outside('weight',60,400,'Weight'),ok:()=>a.grad&&a.throws,
     body:()=>{const y=+dayOf().slice(0,4)+(+dayOf().slice(5,7)>6?1:0);return`<div class="photo"><label>${face(a.photo)}<span>${a.photo?'Change picture':'Add a picture'}</span><input id="photo" type="file" accept="image/*"></label>${a.photo?button('noPhoto','','Remove',{cls:'plain'}):''}</div>${text('name','First name',20)}
-    <h2>Birthday</h2><input type="date" data-text="born" value="${esc(a.born)}" max="${dayOf()}" aria-label="Birthday">
+    <h2>Birthday</h2>${pickField('date',a.born,'Birthday',`data-text="born" max="${dayOf()}"`)}
     <div class="two"><div><h2>Height</h2><select data-text="height" aria-label="Height"><option value="">–</option>${Array.from({length:31},(_,n)=>n+54).map(n=>`<option value="${n}" ${+a.height===n?'selected':''}>${tall(n)}</option>`).join('')}</select></div><div>${text('weight','Weight, lb',5,'','numeric')}</div></div>${badNote()}
     <h2>Graduation year</h2>${row('grad',[0,1,2,3,4].map(n=>[y+n,y+n]))}<h2>Bats</h2>${row('bats',[...SIDES,['S','Switch']])}<h2>Throws</h2>${row('throws',SIDES)}`}},
   {label:'School and teams',sum:p=>[p.school,p.gpa&&p.gpa+' GPA',p.teams,p.colleges],title:'School and teams',text:'Skip anything you don’t want to add.',bad:()=>outside('gpa',0,6,'GPA'),ok:()=>true,
@@ -55,7 +55,7 @@ const STEPS=[
     body:()=>`${editing?'':`<h2 style="margin-top:12px">Right now</h2>${row('feel',[['good','Good'],['tired','Tired'],['sore','Sore'],['pain','Pain']])}`}<h2>Hurt it in the last six months?</h2>${row('injured',YESNO)}${a.injured?`<h2>Are you cleared to throw?</h2>${row('cleared',[[true,'Yes'],[false,'Not yet']])}`:''}${noThrow()?note('No throwing in your plan for now. Talk to your parents or trainer first.'):`<h2>Days a week you throw now</h2>${row('throwDays',[[0,'0–1'],[2,'2–3'],[4,'4–5'],[6,'6–7']])}<h2>Hard throwing days a week</h2>${row('hard',[[0,0],[1,1],[2,2]])}`}`},
   {title:'Know any of your numbers?',text:'Leave blank what you don’t know. You can add them later.',bad:()=>badNumber(),ok:()=>true,
     body:()=>metricsFor(a).map(k=>{const m=METRICS[k];return`<div class="numrow"><label for="n-${k}">${m.n}<small>${HOW[k]||'Lower is better'}</small></label><input id="n-${k}" data-number="${k}" inputmode="decimal" placeholder="–" value="${esc(a.numbers[k])}"><span class="soft">${m.u}</span></div>`}).join('')+badNote()},
-  {title:'Anything coming up?',text:'Showcases, tryouts, camps, big games. They show up on your front page.',ok:()=>true,
+  {title:'Anything coming up?',text:'Showcases, tryouts, camps, games. They show up on your front page.',ok:()=>true,
     body:()=>eventList(a.events)}
 ]
 const filled=()=>metricsFor(a).filter(k=>String(a.numbers[k]??'').trim())

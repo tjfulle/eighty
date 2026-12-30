@@ -1,26 +1,37 @@
 // Showcases, tryouts and games: the list, and the sheet that adds or changes one. Setup uses the same sheet.
 import{addDays,dayOf,daysBetween}from'./days.js'
-import{button,closeSheet,esc,note,sheet,shortDay}from'./ui.js'
+import{byDay}from'./records.js'
+import{$,button,clock,closeSheet,esc,note,pickField,sheet,shortDay}from'./ui.js'
 
-const TYPES=['Showcase','Tryout','College camp','Tournament','Big game']
+const TYPES=['Showcase','Tryout','College camp','Tournament','Game']
 const lastDay=e=>addDays(e.day,e.len-1),over=e=>lastDay(e)<dayOf()
 let ev,key,isNew,source
 
-export const putEvent=(events,key,e)=>[...events.filter(q=>q.key!==key),...(e?[{key,...e}]:[])].sort((x,y)=>x.day<y.day?-1:1)
-const away=e=>{const n=daysBetween(dayOf(),e.day);return n>0?[n,n===1?'day':'days']:['Now','']}
-const eventCard=e=>button('event',e.key,`<b>${away(e)[0]}<small>${away(e)[1]}</small></b><span>${esc(e.n)}<small>${shortDay(e.day)}${e.len>1?' to '+shortDay(lastDay(e)):''}</small></span>`,{cls:'ev'})
-/** The next few, for the front page. */
-export const comingUp=events=>{const next=events.filter(e=>!over(e)).slice(0,3);return next.length?`<div class="coming">${next.map(eventCard).join('')}</div>`:''}
+export const putEvent=(events,key,e)=>[...events.filter(q=>q.key!==key),...(e?[{key,...e}]:[])].sort(byDay)
+// A game's name is the opponent.
+const title=e=>e.type==='Game'&&e.n!==e.type&&!/^(vs|at|@)\b/i.test(e.n)?'vs. '+e.n:e.n
+const LENGTHS=[30,60,90,120,150,180,240,300,360,480],hours=m=>m<60?m+' min':`${m/60} hour${m===60?'':'s'}`
+const later=(time,mins)=>{const[h,m]=time.split(':'),t=+h*60+ +m+mins;return[t/60%24|0,t%60].map(n=>String(n).padStart(2,'0')).join(':')}
+const times=({time,mins})=>time?clock(time)+(mins?' to '+clock(later(time,mins)):''):mins?hours(mins):''
+const small=t=>t?`<small>${esc(t)}</small>`:''
+const eventCard=e=>button('event',e.key,`<b><small>${shortDay(e.day,{month:'short'})}</small>${+e.day.slice(8)}</b><span>${esc(title(e))}${small([e.n!==e.type&&e.type,e.len>1?'through '+shortDay(lastDay(e)):shortDay(e.day,{weekday:'long'})].filter(Boolean).join(', '))}${small(times(e))}${small(e.where)}</span>`,{cls:'ev'})
+/** The next three, for the front page. */
+export function comingUp(events){
+  const next=events.filter(e=>!over(e))
+  return`<div class="weekhead"><h2>Upcoming events</h2>${button('event','','Add event',{cls:'small'})}</div>${next.slice(0,3).map(eventCard).join('')||'<p class="soft">Nothing yet.</p>'}${next.length>3?button('go','events',`See all ${next.length}`,{cls:'plain wide'}):''}`
+}
 export const eventList=events=>`${events.map(eventCard).join('')}${button('event','','Add an event',{cls:'alt wide'})}`
 export function eventsPage({events}){
   const past=events.filter(over)
   return{
-    view:`<h1>Events</h1>${eventList(events.filter(e=>!over(e)))}${past.length?`<h2>Past</h2>${past.toReversed().map(e=>button('event',e.key,`<b>${esc(e.n)}<small>${shortDay(e.day,{month:'short',day:'numeric',year:'numeric'})}</small></b>`,{cls:'today'})).join('')}`:''}`,
+    view:`<h1>Events</h1>${eventList(events.filter(e=>!over(e)))}${past.length?`<h2>Past</h2>${past.toReversed().map(e=>button('event',e.key,`<b>${esc(title(e))}<small>${shortDay(e.day,{month:'short',day:'numeric',year:'numeric'})}</small></b>`,{cls:'today'})).join('')}`:''}`,
     foot:button('go','home','Back',{cls:'alt'})
   }
 }
+const manyDays=()=>!!ev.end&&ev.end>ev.day
 function eventSheet(problem=''){
-  sheet(`<h1>${isNew?'Add an event':'Edit event'}</h1><div class="chips" style="margin-top:14px">${TYPES.map(t=>button('evType',t,t,{on:ev.type===t})).join('')}</div><h2>Name</h2><input id="ev-n" value="${esc(ev.n)}" placeholder="Optional" maxlength="40" autocomplete="off" aria-label="Name"><h2>First day</h2><input id="ev-day" type="date" value="${ev.day}" min="${dayOf()}" aria-label="First day"><h2>How many days?</h2><div class="seg">${[1,2,3,4].map(n=>button('evLen',n,n,{on:ev.len===n})).join('')}</div>${problem?note(problem,true):''}<div class="stk">${button('evSave','','Save',{cls:'go'})}${isNew?'':button('evDrop','','Delete',{cls:'alt'})}${button('close','','Cancel')}</div>`)
+  sheet(`<h1>${isNew?'Add an event':'Edit event'}</h1><h2>Type</h2><select id="ev-type" aria-label="Type">${TYPES.map(t=>`<option ${ev.type===t?'selected':''}>${t}</option>`).join('')}</select><h2>${ev.type==='Game'?'Opponent':'Name'}</h2><input id="ev-n" value="${esc(ev.n)}" placeholder="Optional" maxlength="40" autocomplete="off" aria-label="${ev.type==='Game'?'Opponent':'Name'}"><h2>Location</h2><input id="ev-where" value="${esc(ev.where)}" placeholder="Optional" maxlength="60" autocomplete="off" aria-label="Location"><div class="two"><div><h2>Date</h2>${pickField('date',ev.day,'Date',`id="ev-day" min="${dayOf()}"`)}</div><div><h2>End date</h2>${pickField('date',ev.end,'End date',`id="ev-end" min="${ev.day||dayOf()}"`,'Optional')}</div></div>
+  <div class="two" id="ev-one" ${manyDays()?'hidden':''}><div><h2>Start time</h2>${pickField('time',ev.time,'Start time','id="ev-time"')}</div><div><h2>How long?</h2><select id="ev-mins" aria-label="How long?"><option value="">–</option>${LENGTHS.map(m=>`<option value="${m}" ${ev.mins===m?'selected':''}>${hours(m)}</option>`).join('')}</select></div></div>${problem?note(problem,true):''}<div class="stk">${button('evSave','','Save',{cls:'go'})}${isNew?'':button('evDrop','','Delete',{cls:'alt'})}${button('close','','Cancel')}</div>`)
 }
 /** `from()` gives where events are kept right now: {list, save(key, event or null)}. */
 export const eventActions=({redraw,from})=>{
@@ -29,17 +40,25 @@ export const eventActions=({redraw,from})=>{
     event:v=>{
       source=from();isNew=!v;key=v||'e-'+Date.now()
       const{key:_,big,tests,...old}=isNew?{type:'Showcase',n:'',day:'',len:1}:source.list().find(e=>e.key===v)
-      ev=structuredClone(old);eventSheet()
+      ev={...old,type:TYPES.includes(old.type)?old.type:'Game',end:old.len>1?lastDay(old):''};eventSheet()
     },
-    evType:v=>{ev.type=v;eventSheet()},evLen:v=>{ev.len=+v;eventSheet()},
     evSave:()=>{
-      if(!/^\d{4}-/.test(ev.day)||isNew&&over(ev))return eventSheet('Pick today or a later day.')
-      done({...ev,n:ev.n.trim()||ev.type})
+      const{end,time,mins,where,...e}=ev,at=where?.trim(),many=manyDays()
+      e.len=many?daysBetween(e.day,end)+1:1
+      if(!e.day||isNew&&over(e))return eventSheet('Pick today or a later day.')
+      if(end&&end<e.day||e.len>31)return eventSheet('Check the end date.')
+      done({...e,n:e.n.trim()||e.type,...(at&&{where:at}),...(!many&&time&&{time}),...(!many&&mins&&{mins})})
     },
     evDrop:()=>done(null)
   }
 }
 export function eventInput(el){
   if(el.id==='ev-n')ev.n=el.value
-  if(el.id==='ev-day')ev.day=el.value
+  if(el.id==='ev-where')ev.where=el.value
+  if(el.id==='ev-type'){ev.type=el.value;eventSheet()}
+  if(el.id==='ev-time')ev.time=el.value
+  if(el.id==='ev-mins')ev.mins=+el.value
+  if(el.id==='ev-day'){ev.day=el.value;$('#ev-end').min=ev.day||dayOf()}
+  if(el.id==='ev-end')ev.end=el.value
+  if(el.id==='ev-day'||el.id==='ev-end')$('#ev-one').hidden=manyDays()
 }

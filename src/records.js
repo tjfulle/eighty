@@ -5,10 +5,10 @@
 //                 sets are {w weight, r reps, warm} for lifts, or true for a finished set.
 // d-  drill       added, or changes to a shipped one. Hidden instead of deleted, because sessions point to it.
 // r-  routine     same. A shipped one can have `on`, the pickKeys that are turned on, and `added`, the drills he put in.
-// e-  event       {n, type, day, len}
+// e-  event       {n, type, day, len, where, time, mins}, a game’s n is the opponent
 // m-  reading     {metric, v, day, at, how, where}
 // a-  arm check   {at, day, v}
-// c-  check-in    {day, sleep, protein}, one for each day
+// c-  check-in    {day, feel 1-5, sleep, protein}, one for each day
 // plan        {week: seven lists of {routine} or {skill}}, repeated every week
 // profile, limits, meta
 import{DRILLS}from'./drills.js'
@@ -21,6 +21,8 @@ export const METRICS={
   infield:{n:'Infield velocity',u:'mph',min:35,max:105,arm:true},outfield:{n:'Outfield velocity',u:'mph',min:35,max:110,arm:true},catcher:{n:'Catcher velocity',u:'mph',min:35,max:100,arm:true},pop:{n:'Pop time',u:'s',min:1.6,max:4,low:true,arm:true},pitch:{n:'Pitching velocity',u:'mph',min:35,max:108,arm:true}
 }
 export const LIMITS={hardPerWeek:2,baseDays:4}
+/** Events in order, and by start time on the same day. */
+export const byDay=(a,b)=>(a.day+(a.time||'')).localeCompare(b.day+(b.time||''))
 export const SLEEP=['Under 7','7–8','8+']
 export const FEELS=['good','tired','sore','pain']
 
@@ -31,7 +33,7 @@ const CHECKS={
   e:v=>isDay(v.day)&&v.len>=1,
   m:v=>METRICS[v.metric]&&v.v>=METRICS[v.metric].min&&v.v<=METRICS[v.metric].max&&isDay(v.day),
   a:v=>Number.isFinite(v.at)&&isDay(v.day)&&FEELS.includes(v.v),
-  c:v=>isDay(v.day)&&(v.sleep===undefined||SLEEP.includes(v.sleep)),
+  c:v=>isDay(v.day)&&(v.sleep===undefined||SLEEP.includes(v.sleep))&&(v.feel===undefined||/^[1-5]$/.test(v.feel)),
   profile:v=>Array.isArray(v.positions),plan:v=>Array.isArray(v.week)&&v.week.length===7,
   limits:v=>v.hardPerWeek>=0&&v.hardPerWeek<=LIMITS.hardPerWeek&&v.baseDays>=0,meta:v=>v.v>=1&&isText(v.athlete)
 }
@@ -54,7 +56,7 @@ export function readAll(records){
   for(const r of Object.values(routines))if(r.from)routines[r.id]={...r,items:dayItems(routines[r.from].items,r.day)}
   return{
     profile:records.profile,plan:records.plan,limits:{...LIMITS,...records.limits},
-    sessions:of('s').sort((a,b)=>a.at-b.at),checks:of('a').sort((a,b)=>a.at-b.at),readings:of('m').sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0),events:of('e').sort((a,b)=>a.day<b.day?-1:1),
+    sessions:of('s').sort((a,b)=>a.at-b.at),checks:of('a').sort((a,b)=>a.at-b.at),readings:of('m').sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0),events:of('e').sort(byDay),
     checkIns:Object.fromEntries(of('c').map(c=>[c.day,c])),drills,routines
   }
 }

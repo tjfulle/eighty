@@ -8,12 +8,12 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/routines.js` | the shipped routines, and what a routine asks of the arm, legs and gear |
 | `src/records.js` | every kind of record that is stored, and what makes one valid |
 | `src/store.js` | keeps records on the device and syncs them to the athlete's private GitHub repo |
-| `src/planner.js` | picks a day's workouts, and designs a week from the setup answers |
+| `src/planner.js` | designs a typical week from the setup answers, and picks each day's workouts from the week he accepted |
 | `src/history.js` | bests, next weights and trends, worked out from sessions |
 | `src/days.js` | dates |
 | `src/main.js` | starts the app and shows the right screen |
 | `src/setup.js` | the setup questions, and the profile page that changes them later |
-| `src/week.js` | the week he designs |
+| `src/week.js` | the week he trains by, as a grid he can change |
 | `src/metrics.js` | test numbers and how they've changed |
 | `src/events.js` | showcases, tryouts and games |
 | `src/settings.js` | connecting the device to the GitHub repo, as a new athlete or an existing one, and logging out |

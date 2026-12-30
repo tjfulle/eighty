@@ -51,7 +51,7 @@ function context(state,day){
     const fits=r=>r&&usable(r,state.profile,state.drills)&&of(r).arm<=maxArm,asked=state.routines[entry.routine]
     if(fits(asked))return asked
     const skill=entry.skill||asked?.skill
-    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&!r.mine&&fits(r)).sort((a,b)=>!!a.solo-!!b.solo||(entry.easy===b.id)-(entry.easy===a.id)||lastDone(a.id)-lastDone(b.id))[0]
+    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&!r.mine&&fits(r)).sort((a,b)=>!!a.solo-!!b.solo||isDaily(a.id)-isDaily(b.id)||lastDone(a.id)-lastDone(b.id))[0]
   }
   return{...state,day,of,choose,today:state.sessions.filter(s=>s.day===day),thisWeek:state.sessions.filter(s=>s.day>=weekStart(day)&&s.day<=day),notes:[]}
 }
@@ -66,37 +66,28 @@ export function overLimit(state,day,routine){
 }
 const suggest=(entry,routine,why='')=>({entry,routine,why})
 
-// Main workouts: today's from the plan. If today is open, the first one missed this week.
+/** The short daily sessions. They're skipped when missed, and don't count as the day's real work. */
+const DAILY=['quick-tee','easy-throw']
+const isDaily=routine=>DAILY.includes(routine)
+
+// Today's workouts from the week. On a day with nothing big planned or done, the first one missed this week comes too.
 function fromPlan(c){
   const{plan,profile,routines,thisWeek,today,day,choose}=c,i=weekday(day)
-  const owed=plan.week.flatMap((list,d)=>list.map(entry=>({entry,d,skill:entry.skill||routines[entry.routine]?.skill}))),dailySkills=plan.daily.map(d=>d.skill)
+  const owed=plan.week.flatMap((list,d)=>list.map(entry=>({entry,d,skill:entry.skill||routines[entry.routine]?.skill})))
+  // What he did clears the closest match in the plan. A short daily one only clears itself, and only that day.
   for(const s of thisWeek){
-    const at=[q=>q.entry.routine===s.routine,q=>q.skill===s.skill&&!dailySkills.includes(s.skill)].map(f=>owed.findIndex(f)).find(n=>n>=0)
+    const thatDay=q=>q.d===weekday(s.day),same=q=>q.entry.routine===s.routine,big=q=>!isDaily(q.entry.routine)
+    const at=[q=>thatDay(q)&&same(q),...(isDaily(s.routine)?[]:[q=>thatDay(q)&&big(q)&&q.skill===s.skill,q=>big(q)&&same(q),q=>big(q)&&q.skill===s.skill])].map(f=>owed.findIndex(f)).find(n=>n>=0)
     if(at!==undefined)owed.splice(at,1)
   }
-  const pick=(q,why)=>{const r=choose(q.entry);return r&&!today.some(s=>s.skill===r.skill)?[suggest(q.entry,r,why)]:[]}
-  const now=owed.filter(q=>q.d===i).flatMap(q=>pick(q))
-  if(now.length||!profile.days[i]||today.some(s=>!dailySkills.includes(s.skill)))return now
-  for(const q of owed.filter(q=>q.d<i)){const late=pick(q,`Missed on ${DAYS[q.d]}`);if(late.length&&legsReady(c,late[0].routine))return late}
-  return[]
+  const pick=(q,why)=>{const r=choose(q.entry);return r&&!today.some(s=>s.routine===r.id)&&(q.entry.routine==='quick-tee'||!today.some(s=>s.skill===r.skill&&!isDaily(s.routine)))?[suggest(q.entry,r,why)]:[]}
+  const now=owed.filter(q=>q.d===i).flatMap(q=>pick(q)).filter((q,k,all)=>all.findIndex(x=>x.routine===q.routine)===k)
+  if(now.some(q=>!isDaily(q.entry.routine))||!profile.days[i]||today.some(s=>!isDaily(s.routine)))return now
+  for(const q of owed.filter(q=>q.d<i&&!isDaily(q.entry.routine))){const late=pick(q,`Missed on ${DAYS[q.d]}`);if(late.length&&!now.some(n=>n.routine===late[0].routine)&&!overLimit(c,day,late[0].routine)&&legsReady(c,late[0].routine))
+    return[...late,...now.filter(q=>q.routine.skill!=='throwing'||late[0].routine.skill!=='throwing')]
+  }
+  return now
 }
-// Short throwing and hitting most days. A full one now and then, on a day with room for it, and only one a day.
-const FULL_DAY=80
-function daily(items,c){
-  const{plan,profile,sessions,thisWeek,today,routines,day,of}=c,easy=plan.daily.map(d=>d.easy)
-  const planned=[...items.map(q=>q.routine),...today.filter(s=>!easy.includes(s.routine)).map(s=>routines[s.routine]).filter(Boolean)]
-  let room=profile.days[weekday(day)]?FULL_DAY-planned.reduce((t,r)=>t+r.min,0):0
-  const extra=plan.daily.filter(d=>!today.some(s=>s.skill===d.skill)&&!items.some(q=>q.routine.skill===d.skill)).flatMap(d=>{
-    const full=s=>s.skill===d.skill&&s.routine!==d.easy,last=sessions.filter(full).at(-1)
-    const thrown=d.skill==='throwing'&&(items.some(q=>of(q.routine).arm)||today.some(s=>s.arm))
-    const due=thisWeek.filter(full).length<d.perWeek&&(!last||daysBetween(last.day,day)>=2)&&!thrown&&room>=Math.max(...d.full.map(id=>routines[id]?.min||0))
-    if(due)room=0
-    const r=c.choose(due?{skill:d.skill,routine:d.full.map(id=>routines[id]).filter(Boolean).sort((a,b)=>lastAt(sessions,a.id)-lastAt(sessions,b.id))[0]?.id}:{skill:d.skill,routine:d.easy})
-    return r?[suggest({skill:d.skill,easy:d.easy},r)]:[]
-  })
-  return[...items,...extra]
-}
-const lastAt=(sessions,id)=>sessions.filter(s=>s.routine===id).at(-1)?.at||0
 
 function aroundEvents(items,c){
   const near=c.events.map(e=>({e,n:awayFrom(e,c.day)})),at=n=>near.find(q=>q.n===n)
@@ -124,14 +115,17 @@ function protectLegs(items,c){
 function protectArm(items,c){
   const limit=armLimit(c,c.day)
   let left=c.today.some(s=>s.arm===2)?Math.min(1,limit.max):limit.max,held=false
+  const taken=new Set([...c.today.map(s=>s.routine),...items.map(q=>q.routine?.id)])
   const out=items.flatMap(q=>{
     if(q.event)return[q]
     const arm=c.of(q.routine).arm
     if(limit.max===0&&(arm||usesArm(q.routine,c.drills))){held=true;return[]}
     if(arm<=left){if(arm===2)left=1;return[q]}
     held=true
-    const softer=c.choose({...q.entry,routine:q.entry.easy,skill:q.routine.skill},left)
-    return softer?[{...q,routine:softer}]:[]
+    const softer=c.choose({skill:q.routine.skill},left)
+    if(!softer||taken.has(softer.id))return[]
+    taken.add(softer.id)
+    return[{...q,routine:softer}]
   })
   if(held&&limit.why)c.notes.push({text:limit.why})
   return out
@@ -143,44 +137,96 @@ function protectArm(items,c){
  */
 export function planDay(state,day){
   const c=context(state,day)
-  const items=[i=>daily(i,c),i=>aroundEvents(i,c),i=>protectLegs(i,c),i=>protectArm(i,c)].reduce((i,step)=>step(i),fromPlan(c))
+  const items=[i=>aroundEvents(i,c),i=>protectLegs(i,c),i=>protectArm(i,c)].reduce((i,step)=>step(i),fromPlan(c))
   return{items:items.map(({entry,...q})=>q),done:c.today,notes:c.notes}
 }
 
-// ---------- Designing a week from the setup answers ----------
+// ---------- The week ----------
 const INFIELD=['1B','2B','3B','SS']
 const positionSkill=p=>p==='C'?'catching':INFIELD.includes(p)?'infield':null
-const order=list=>list.length<2?[list]:list.flatMap((x,i)=>order([...list.slice(0,i),...list.slice(i+1)]).map(r=>[x,...r]))
-/** What's wrong with a week, in words. The last day of one week runs into the first of the next. */
-export function weekProblems(plan,state){
-  const{routines,drills,profile}=state,out=[],info=e=>routines[e.routine]||Object.values(routines).find(r=>r.skill===e.skill&&!r.solo)
-  const legs=plan.week.map(d=>d.map(info).filter(r=>r&&load(r,drills).legs===2).map(r=>r.skill)),next=i=>(i+1)%7
-  legs.forEach((skills,i)=>{
-    for(const s of new Set(skills))if(legs[next(i)].includes(s))out.push(`${s==='speed'?'Speed':'Strength'} is on ${DAYS[i]} and ${DAYS[next(i)]}. Leave a day between.`)
-    if(skills.length&&legs[next(i)].length&&legs[next(next(i))].length)out.push(`${DAYS[i]}, ${DAYS[next(i)]} and ${DAYS[next(next(i))]} are all hard on your legs.`)
-  })
-  const throws=plan.week.map(d=>d.some(e=>routines[e.routine]&&load(routines[e.routine],drills).arm===2))
-  throws.forEach((hard,i)=>{if(hard&&throws[next(i)])out.push(`Hard throwing is on ${DAYS[i]} and ${DAYS[next(i)]}. The second one will turn into an easy one.`)})
-  if(plan.week.every(d=>d.length))out.push('Keep one day easy.')
-  plan.week.forEach((d,i)=>{const over=d.reduce((t,e)=>t+(info(e)?.min||0),0)-profile.days[i];if(d.length>1&&over>0)out.push(`${DAYS[i]} runs about ${over} minutes long.`)})
-  return out
+/** The fielding he trains for, main position first. */
+export const fieldingFor=profile=>[...new Set((profile.positions||[]).map(positionSkill).filter(Boolean))]
+const routineFor=(entry,routines)=>routines[entry.routine]||Object.values(routines).find(r=>r.skill===entry.skill&&!r.solo)
+
+/** What can go in a day, in the order he does it, and the skills each covers. */
+const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],fielding:['catching','infield'],hitting:['hitting'],daily:[]}
+export const KINDS=Object.keys(SKILLS)
+/** The kind an entry belongs to. Routines he built, and things like recovery, have none. */
+export const kindOf=(entry,routines)=>routines[entry.routine]?.mine?undefined:entry.routine==='quick-tee'?'daily':KINDS.find(k=>SKILLS[k].includes(entry.skill||routines[entry.routine]?.skill))
+export const minutesOf=(entries,routines)=>entries.reduce((t,e)=>t+(routineFor(e,routines)?.min||0),0)
+/** How far a kind goes in a day. Throwing is 1 for easy and 2 for full. Fielding is 1 for each position. */
+export const mostOf=(kind,profile)=>({speed:1,strength:1,throwing:2,fielding:fieldingFor(profile).length,hitting:1,daily:1})[kind]
+export function amountOf(day,kind,routines){
+  const has=day.filter(e=>kindOf(e,routines)===kind)
+  return kind==='fielding'?has.length:!has.length?0:kind==='throwing'&&has.some(e=>!isDaily(e.routine))?2:1
 }
-export function designWeek(state){
-  const{profile}=state,wants=g=>(profile.goals||[]).includes(g),open=profile.days.flatMap((m,i)=>m?[i]:[])
-  const[first,second]=(profile.positions||[]).map(positionSkill).filter(Boolean),field=first?{skill:first}:{routine:'hitting-a'},other=second?{skill:second}:field
-  const speed=n=>({routine:'speed-'+n}),strength=n=>({routine:'strength-'+n})
-  const fourth=wants('speed')&&!wants('strength')?speed('b'):strength('a')
-  const mains=[[],[strength('a')],[speed('a'),strength('b')],[speed('a'),strength('b'),field],[speed('a'),strength('b'),field,fourth],[speed('a'),strength('b'),field,speed('b'),strength('a')],[speed('a'),strength('b'),field,speed('b'),strength('a'),other]][Math.min(open.length,6)]
-  if(profile.season==='in'&&mains.length>3)mains[3]={routine:'agility'}
-  const place=list=>{const week=Array.from({length:7},()=>[]);list.forEach((e,n)=>week[open[n]].push(e));return{week,daily:[]}}
-  const best=order(mains).map(place).find(p=>!weekProblems(p,state).some(q=>/between|legs/.test(q)))||place(mains)
-  // Use the time left for what he asked for.
-  const extra=[...(wants('hitting')?[{routine:'hitting-a'},{routine:'hitting-c'}]:[]),...(wants('defense')?[field,other]:[]),{routine:'agility'},{routine:'agility'}]
-  const min=e=>state.routines[e.routine]?.min||Object.values(state.routines).find(r=>r.skill===e.skill).min,same=(a,b)=>(a.routine||a.skill)===(b.routine||b.skill)
-  for(const e of extra){const i=open.find(i=>best.week[i].length&&!best.week[i].some(q=>same(q,e))&&best.week[i].reduce((t,q)=>t+min(q),0)+min(e)<=profile.days[i]);if(i!==undefined)best.week[i].push(e)}
-  best.daily=[
-    ...(profile.dailyThrowing!==false?[{skill:'throwing',easy:'easy-throw',full:['full-throw'],perWeek:1}]:[]),
-    ...(profile.dailyHitting!==false?[{skill:'hitting',easy:'quick-tee',full:['hitting-a','hitting-b','hitting-c','hitting-d'],perWeek:2}]:[])
+/** The week with one kind on one day set to `n`, and everything else left alone. Versions take turns through the week. */
+export function setAmount(week,i,kind,n,{profile,routines}){
+  const others=week.map((d,k)=>k===i?d.filter(e=>kindOf(e,routines)!==kind):d),used=id=>others.flat().filter(e=>(e.routine||e.skill)===id).length
+  const least=(count,...ids)=>ids.sort((a,b)=>used(a)-used(b)).slice(0,count),does=(...ids)=>ids.map(routine=>({routine}))
+  const entries=!n?[]:{
+    speed:()=>does(...least(1,'speed-a','speed-b'),'agility'),strength:()=>does(...least(1,'strength-a','strength-b')),
+    throwing:()=>does(n>1?'full-throw':'easy-throw'),hitting:()=>does(...least(1,'hitting-a','hitting-c','hitting-b','hitting-d')),daily:()=>does('quick-tee'),
+    fielding:()=>least(n,...fieldingFor(profile)).map(skill=>({skill}))
+  }[kind]()
+  const place=e=>{const at=KINDS.indexOf(kindOf(e,routines));return at<0?KINDS.length:at}
+  return others.map((d,k)=>k===i?[...d,...entries].sort((a,b)=>place(a)-place(b)):d)
+}
+
+// The last day of one week runs into the first of the next.
+const next=i=>(i+1)%7
+/** What's too much for his legs, from the hard leg skills of each day. */
+const legProblems=legs=>legs.flatMap((skills,i)=>[
+  ...[...new Set(skills)].filter(s=>legs[next(i)].includes(s)).map(s=>`${s==='speed'?'Speed':'Strength'} is on ${DAYS[i]} and ${DAYS[next(i)]}. Leave a day between.`),
+  ...(skills.length&&legs[next(i)].length&&legs[next(next(i))].length?[`${DAYS[i]}, ${DAYS[next(i)]} and ${DAYS[next(next(i))]} are all hard on your legs.`]:[])
+])
+// Minutes are a guide, so a day can run this far over.
+const OVER=15
+/** What's wrong with a week, in words. */
+export function weekProblems(plan,state){
+  const{routines,drills,profile}=state,week=plan.week.map(d=>d.map(e=>routineFor(e,routines)).filter(Boolean)),throws=week.map(d=>d.some(r=>(r.id==='full-throw'||r.mine)&&load(r,drills).arm===2))
+  return[
+    ...legProblems(week.map(d=>d.filter(r=>load(r,drills).legs===2).map(r=>r.skill))),
+    ...throws.flatMap((hard,i)=>hard&&throws[next(i)]?[`Hard throwing is on ${DAYS[i]} and ${DAYS[next(i)]}. The second one will turn into an easy one.`]:[]),
+    ...(week.every(d=>d.some(r=>!isDaily(r.id)))?['Keep one day easy.']:[]),
+    ...plan.week.flatMap((d,i)=>{const over=minutesOf(d,routines)-profile.days[i];return profile.days[i]&&over>OVER?[`${DAYS[i]} is about ${over} minutes over your time.`]:[]})
   ]
-  return best
+}
+
+/** Times a week of each, until he picks his own. */
+const PER_WEEK={strength:2,speed:2,throwing:5,hitting:2,daily:5,fielding:2}
+export const perWeekFor=profile=>({...PER_WEEK,...profile.perWeek})
+const picks=(list,n)=>n?list.flatMap((x,i)=>picks(list.slice(i+1),n-1).map(rest=>[x,...rest])):[[]]
+/**
+ * Lays out what he asked for on the days he has. Strength and speed go on the days easiest on his legs, apart if they can be.
+ * Everything else goes where the most time is left.
+ */
+export function designWeek(state){
+  const{profile,routines}=state,time=profile.days,want=perWeekFor(profile),open=time.flatMap((m,i)=>m?[i]:[])
+  // With no day off, the shortest day only gets the easy things.
+  const work=open.length<7?open:open.filter(i=>i!==time.lastIndexOf(Math.min(...time)))
+  let week=time.map(()=>[])
+  const amount=(i,kind)=>amountOf(week[i],kind,routines),room=i=>time[i]-minutesOf(week[i],routines)
+  const add=(i,kind)=>{week=setAmount(week,i,kind,amount(i,kind)+1,state)}
+  const spread=(kind,times,days,most=mostOf(kind,profile))=>{for(;times;times--){
+    const i=days.filter(i=>amount(i,kind)<most).sort((a,b)=>room(b)-room(a))[0]
+    if(i!==undefined)add(i,kind)
+  }}
+
+  const gym=minutesOf([{routine:'strength-a'}],routines)
+  let best={cost:Infinity,speed:[],strength:[]}
+  for(const speed of picks(work,Math.min(want.speed,work.length)))for(const strength of picks(work,Math.min(want.strength,work.length))){
+    const legs=time.map((_,i)=>[...(speed.includes(i)?['speed']:[]),...(strength.includes(i)?['strength']:[])])
+    const crowding=work.reduce((t,i)=>t+(legs[i].length>1?10:0)+(legs[i].length*gym/time[i])**2,0)
+    const cost=legProblems(legs).length*1000+crowding
+    if(cost<best.cost)best={cost,speed,strength}
+  }
+  for(const i of best.speed)add(i,'speed')
+  for(const i of best.strength)add(i,'strength')
+  spread('throwing',want.throwing,open,1)
+  spread('daily',want.daily,open)
+  spread('fielding',want.fielding,work)
+  spread('hitting',want.hitting,work)
+  if(profile.hard!==0)spread('throwing',1,work.filter(i=>amount(i,'throwing')))
+  return{week}
 }

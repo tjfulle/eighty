@@ -1,44 +1,34 @@
-// The week he designs: which workouts go on which days.
-import{DAYS,designWeek,weekProblems}from'./planner.js'
-import{load,usable}from'./routines.js'
-import{button,closeSheet,esc,note,sheet}from'./ui.js'
+// The week he trains by: a grid of days and kinds of work. Once he accepts it, it repeats every week.
+import{DAYS,KINDS,amountOf,designWeek,kindOf,minutesOf,mostOf,perWeekFor,setAmount,weekProblems}from'./planner.js'
+import{button,esc,note}from'./ui.js'
 
-const SKILLS={catching:'Catching',infield:'Infield'},BUILD=['speed','agility','strength','hitting','catching','infield','throwing']
-const same=(a,b)=>(a.routine||a.skill)===(b.routine||b.skill)
+const NAMES={speed:'Speed',strength:'Lift',throwing:'Throw',fielding:'Skills',hitting:'Hit',daily:'Daily hit'},FULL_NAMES={speed:'Speed and agility',strength:'Strength',throwing:'Throwing',fielding:'Position skills',hitting:'Full hitting',daily:'Daily hitting'}
 let week,state,fresh
 
-export function openWeek(from){state=from;fresh=!from.plan;week=structuredClone(from.plan||designWeek(from))}
-export const weekPlan=()=>week
-const routineOf=e=>state.routines[e.routine]||Object.values(state.routines).find(r=>r.skill===e.skill&&!r.solo)
-const nameOf=e=>e.skill?SKILLS[e.skill]:routineOf(e)?.n||'Gone'
-const minutes=(e,day)=>Math.min(routineOf(e)?.min||0,state.profile.days[day]||Infinity)
-const color=e=>{const r=routineOf(e),l=r?load(r,state.drills):{};return!e.skill&&l.arm===2?'arm':l.legs===2?'':'light'}
+export function openWeek(from){state=from;fresh=!from.plan;week=(from.plan||designWeek(from)).week}
+// What the grid has no column for: routines he built, recovery.
+const extras=day=>day.filter(e=>!kindOf(e,state.routines))
+const hours=min=>min<60?min+' min':+(min/60).toFixed(1)+' hours'
 
 export function weekPage(){
-  const wrong=weekProblems(week,state),{name}=state.profile,daily=week.daily.map(d=>d.skill)
+  const{profile,routines}=state,kinds=KINDS.filter(k=>mostOf(k,profile)||week.some(d=>amountOf(d,k,routines))),wrong=weekProblems({week},state)
+  const cell=(i,k)=>{const min=minutesOf(week[i].filter(e=>kindOf(e,routines)===k),routines);return button('cell',i+':'+k,min||'',{on:!!min,aria:`${DAYS[i]}, ${FULL_NAMES[k]}, ${min?min+' minutes':'off'}`})}
+  // How many he has of what he asked for.
+  const tally=k=>`<small class="tally">${week.reduce((t,d)=>t+(k==='fielding'?amountOf(d,k,routines):+!!amountOf(d,k,routines)),0)}/${perWeekFor(profile)[k]}</small>`
   return{
-    view:`<h1>${name?esc(name)+'’s week':'Your week'}</h1><p class="soft">Tap a workout to move it. Tap + to add one.</p>${wrong.length?note(wrong.map(esc).join('<br>')):''}
-    ${week.week.map((list,i)=>`<section class="day"><div><b>${DAYS[i]}</b><span class="soft small">${list.length?list.reduce((t,e)=>t+minutes(e,i),0)+' min':daily.length?'Easy day':'Rest'}</span>${button('addTo',i,'+',{aria:'Add to '+DAYS[i]})}</div>${list.map((e,n)=>button('openEntry',i+':'+n,`<i></i>${esc(nameOf(e))}<span>${minutes(e,i)} min</span>`,{cls:'w '+color(e)})).join('')}</section>`).join('')}
-    ${daily.length?note('Every day: 10–15 minutes of '+daily.join(' and ')+'. The app picks the easy or the full one, and your arm rules always come first.'):''}
+    view:`<h1>${profile.name?esc(profile.name)+'’s week':'Your week'}</h1><p class="soft">Tap a box to change it. This is your week, every week, until you change it.</p>
+    <div class="grid" style="--kinds:${kinds.length}"><span></span>${kinds.map(k=>`<b>${NAMES[k]}</b>`).join('')}<b>Min</b>${DAYS.map((d,i)=>`<span>${d.slice(0,3)}</span>${kinds.map(k=>cell(i,k)).join('')}<span class="soft">${minutesOf(week[i],routines)||'Off'}</span>${extras(week[i]).map(e=>`<small>+ ${esc(routines[e.routine]?.n)}</small>`).join('')}`).join('')}<span></span>${kinds.map(tally).join('')}</div>
+    <p class="soft" style="margin-top:14px">About ${hours(minutesOf(week.flat(),routines))} a week. For throwing, 15 is easy and 30 is full. Your arm rules always come first.</p>
+    ${wrong.length?note(wrong.map(esc).join('<br>')):''}
     ${fresh?'':button('rebuild','','Build a new week from my profile',{cls:'alt wide'})}`,
     foot:`${button('leaveWeek','','Back',{cls:'alt'})}${button('saveWeek','','Use this week',{cls:'go'})}`
   }
 }
-export const weekActions=({redraw,save,leave})=>{
-  let from,at
-  const days=(act,skip)=>`<div class="chips" style="margin-top:12px">${DAYS.map((d,i)=>i===skip?'':button(act,i,d)).join('')}</div>`
-  const done=()=>{closeSheet();redraw()}
-  return{
-    openEntry:v=>{[from,at]=v.split(':').map(Number);const e=week.week[from][at],r=routineOf(e);sheet(`<h1>${esc(nameOf(e))}</h1><p class="soft">${esc(e.skill?'Switches between its workouts, and goes easy when your arm needs it.':r?.focus||'')}</p><h2>Move it to</h2>${days('moveTo',from)}<div class="stk">${button('remove','','Remove it',{cls:'alt'})}${button('close','','Cancel')}</div>`)},
-    moveTo:v=>{const[e]=week.week[from].splice(at,1);if(!week.week[v].some(q=>same(q,e)))week.week[v].push(e);done()},
-    remove:()=>{week.week[from].splice(at,1);done()},
-    addTo:v=>{
-      from=+v
-      const can=Object.values(state.routines).filter(r=>!r.event&&!state.plan?.daily?.some(d=>d.easy===r.id)&&usable(r,state.profile,state.drills)&&!week.week[from].some(e=>e.routine===r.id))
-      sheet(`<h1>Add to ${DAYS[from]}</h1>${BUILD.map(k=>{const list=can.filter(r=>r.skill===k);return list.length?`<h2>${k[0].toUpperCase()+k.slice(1)}</h2><div class="chips">${list.map(r=>button('add',r.id,esc(r.n))).join('')}</div>`:''}).join('')}<div class="stk">${button('close','','Cancel')}</div>`)
-    },
-    add:v=>{week.week[from].push({routine:v});done()},
-    rebuild:()=>{week=designWeek(state);redraw(true)},
-    leaveWeek:leave,saveWeek:()=>save(week)
-  }
-}
+export const weekActions=({redraw,save,leave})=>({
+  cell:v=>{
+    const[i,kind]=v.split(':'),n=amountOf(week[i],kind,state.routines)
+    week=setAmount(week,+i,kind,(n+1)%(mostOf(kind,state.profile)+1),state);redraw()
+  },
+  rebuild:()=>{week=designWeek(state).week.map((d,i)=>[...d,...extras(week[i])]);redraw(true)},
+  leaveWeek:leave,saveWeek:()=>save({week})
+})

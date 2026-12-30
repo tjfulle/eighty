@@ -37,7 +37,7 @@ function chart(list,m){
   const at=q=>Date.parse(q.day),from=at(list[0]),span=at(list.at(-1))-from
   const vs=list.map(q=>q.v),lo=Math.min(...vs),hi=Math.max(...vs)
   const xy=q=>[72+(at(q)-from)/span*240,hi===lo?60:104-(q.v-lo)/(hi-lo)*80].map(n=>n.toFixed(1))
-  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${m.n} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="grid" d="M64 24H320M64 104H320"/><text x="0" y="28">${hi} ${m.u}</text>${hi===lo?'':`<text x="0" y="108">${lo} ${m.u}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
+  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${m.n} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="rule" d="M64 24H320M64 104H320"/><text x="0" y="28">${hi} ${m.u}</text>${hi===lo?'':`<text x="0" y="108">${lo} ${m.u}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
 }
 const FROM={setup:'From setup',practice:'From a workout'}
 function metricSheet(state,k){

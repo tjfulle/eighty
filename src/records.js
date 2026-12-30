@@ -8,7 +8,8 @@
 // e-  event       {n, type, day, len, big, tests:[metric]}
 // m-  reading     {metric, v, day, at, how, where}
 // a-  arm check   {at, day, v}
-// profile, plan, limits, meta
+// plan        {week: seven lists of {routine} or {skill}}, repeated every week
+// profile, limits, meta
 import{DRILLS}from'./drills.js'
 import{ROUTINES}from'./routines.js'
 
@@ -28,7 +29,7 @@ const CHECKS={
   e:v=>isDay(v.day)&&v.len>=1&&Array.isArray(v.tests),
   m:v=>METRICS[v.metric]&&v.v>=METRICS[v.metric].min&&v.v<=METRICS[v.metric].max&&isDay(v.day),
   a:v=>Number.isFinite(v.at)&&isDay(v.day)&&FEELS.includes(v.v),
-  profile:v=>Array.isArray(v.days)&&v.days.length===7,plan:v=>Array.isArray(v.week)&&v.week.length===7&&Array.isArray(v.daily),
+  profile:v=>Array.isArray(v.days)&&v.days.length===7,plan:v=>Array.isArray(v.week)&&v.week.length===7,
   limits:v=>v.hardPerWeek>=0&&v.hardPerWeek<=LIMITS.hardPerWeek&&v.baseDays>=0,meta:v=>v.v>=1&&isText(v.athlete)
 }
 const KEEP=['d','r']

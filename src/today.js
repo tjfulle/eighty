@@ -1,7 +1,7 @@
 // The front page: what to do next, everything else he could do, and what he's done today.
 import{art}from'./art.js'
-import{addDays,dayOf,daysBetween,weekStart}from'./days.js'
-import{comingUp}from'./events.js'
+import{addDays,dayOf,daysBetween,weekStart,weekday}from'./days.js'
+import{eventRow,eventsOn,weekEvents}from'./events.js'
 import{KINDS,POSITION_WORK,armFeel,easierThan,kindOf,overLimit,planDay,positionSkills}from'./planner.js'
 import{FEELS,METRICS,SLEEP}from'./records.js'
 import{NAME}from'./store.js'
@@ -62,20 +62,36 @@ export function checkedIn({checkIns},v){
   return{['c-'+day]:was}
 }
 
-// ---------- The week, and what he did on one day ----------
-let back=0
-function weekPanel({sessions,plan,routines,checkIns},today){
-  const first=addDays(weekStart(today),-7*back),days=Array.from({length:7},(_,i)=>addDays(first,i)),on=day=>[...new Set(sessions.filter(q=>q.day===day).map(skillOf))]
-  const rows=KINDS.map(k=>[k,days.filter(d=>on(d).includes(k)).length,plan.week.filter(d=>d.some(e=>kindOf(e,routines)===k)).length]).filter(([,done,goal])=>done||goal)
-  const count=ok=>days.filter(d=>checkIns[d]&&ok(checkIns[d])).length,habits=[['Slept 8+ hours',count(c=>c.sleep===SLEEP[2]),7],['Protein target',count(c=>c.protein),7]].filter(([,n])=>n)
-  return`<div class="weekhead"><h2>${back?'Week of '+shortDay(first,{month:'short',day:'numeric'}):'Progress this week'}</h2>${button('weekBack',1,'‹',{aria:'Week before'})}${button('weekBack',-1,'›',{aria:'Week after',off:!back})}</div>
-  <div class="strip">${days.map((d,i)=>button('day',d,`<span>${'MTWTFSS'[i]}<b>${+d.slice(8)}</b></span><div>${on(d).map(k=>icon(SKILLS.find(q=>q[0]===k)?.[2])).join('')}</div>`,{off:d>today,cls:d===today?'now':'',aria:`${shortDay(d)}: ${on(d).map(nameOf).join(', ')||'nothing logged'}`})).join('')}</div>
-  <ul class="wk">${[...rows.map(([k,...q])=>[nameOf(k),...q]),...habits].map(([name,done,goal])=>`<li><span>${name}</span><span class="track"><i style="width:${Math.min(100,100*done/(goal||1))}%"></i></span><span>${done} of ${goal}</span></li>`).join('')}</ul>`
+// ---------- The week: what he did, what's planned, and events ----------
+// Weeks from this one: -1 is last week, 1 is next week.
+let week=0
+const doneOn=(s,day)=>[...new Set(s.sessions.filter(q=>q.day===day).map(skillOf))]
+/** What the plan has on a day that's still coming, or what's left of today. */
+function plannedOn(s,day){
+  const today=dayOf()
+  return day<today?[]:day===today?planToday(s,day).items.map(q=>q.routine):s.plan.week[weekday(day)].map(e=>s.routines[e.routine]||{n:nameOf(e.skill),skill:e.skill})
 }
-export const weekBack=by=>{back=Math.max(0,back+by)}
+function weekPanel(s,today){
+  const{plan,routines,checkIns,events}=s,from=by=>addDays(weekStart(today),7*by),sevenFrom=first=>Array.from({length:7},(_,i)=>addDays(first,i))
+  const first=from(week),past=Math.min(week,0),days=sevenFrom(from(past)),named=day=>shortDay(day,{month:'short',day:'numeric'})
+  const rows=KINDS.map(k=>[k,days.filter(d=>doneOn(s,d).includes(k)).length,plan.week.filter(d=>d.some(e=>kindOf(e,routines)===k)).length]).filter(([,done,goal])=>done||goal)
+  const count=ok=>days.filter(d=>checkIns[d]&&ok(checkIns[d])).length,habits=[['Slept 8+ hours',count(c=>c.sleep===SLEEP[2]),7],['Protein target',count(c=>c.protein),7]].filter(([,n])=>n)
+  const marks=(skills,cls)=>skills.map(k=>`<i class="${cls}">${icon(SKILLS.find(q=>q[0]===k)?.[2])}</i>`).join('')
+  const cell=(d,i)=>{
+    const done=doneOn(s,d),left=[...new Set(plannedOn(s,d).map(skillOf))].filter(k=>!done.includes(k)),on=eventsOn(events,d)
+    return button('day',d,`<span>${'MTWTFSS'[i]}<b>${+d.slice(8)}</b></span><div>${on.length?`<i class="flag">${icon('flag')}</i>`:''}${marks(done,'')}${marks(left,'left')}</div>`,{cls:d===today?'now':'',aria:[shortDay(d),on.length&&'event',done.length&&'done: '+done.map(nameOf).join(', '),left.length&&'planned: '+left.map(nameOf).join(', ')].filter(Boolean).join('. ')})
+  }
+  return`<div class="weekhead"><h2>Upcoming events</h2>${button('event','','Add event',{cls:'small'})}</div>
+  <div class="weekhead of"><span class="soft">${week?`${named(first)} to ${named(addDays(first,6))}`:'This week'}</span>${button('weekMove',-1,'‹',{aria:'Week before'})}${button('weekMove',1,'›',{aria:'Week after'})}</div>
+  <div class="strip">${sevenFrom(first).map(cell).join('')}</div>
+  ${weekEvents(events,week&&first)}
+  <h2>${past?'Progress, week of '+named(from(past)):'Progress this week'}</h2><ul class="wk">${[...rows.map(([k,...q])=>[nameOf(k),...q]),...habits].map(([name,done,goal])=>`<li><span>${name}</span><span class="track"><i style="width:${Math.min(100,100*done/(goal||1))}%"></i></span><span>${done} of ${goal}</span></li>`).join('')}</ul>`
+}
+export const weekMove=by=>{week+=by}
 export function daySheet(s,day){
-  const list=s.sessions.filter(q=>q.day===day)
-  sheet(`<h1>${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</h1>${list.length?`<div class="big" style="margin-top:14px">${list.map(q=>button('session',q.key,`${esc(q.n)}<small>${[q.min&&q.min+' min',q.did.length&&`${q.did.length} drill${q.did.length===1?'':'s'}`].filter(Boolean).join(', ')}</small>`)).join('')}</div>`:'<p class="soft">Nothing logged.</p>'}<div class="stk">${button('close','','Close',{cls:'alt'})}</div>`)
+  const list=s.sessions.filter(q=>q.day===day),on=eventsOn(s.events,day),left=plannedOn(s,day)
+  const part=(name,rows)=>rows.length?`<h2>${name}</h2><div class="big">${rows.join('')}</div>`:''
+  sheet(`<h1>${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</h1>${part('Events',on.map(eventRow))}${part('Done',list.map(q=>button('session',q.key,`${esc(q.n)}<small>${[q.min&&q.min+' min',q.did.length&&`${q.did.length} drill${q.did.length===1?'':'s'}`].filter(Boolean).join(', ')}</small>`)))}${left.length?`<h2>Planned</h2><p>${left.map(r=>esc(r.n)).join('<br>')}</p>`:''}${on.length||list.length||left.length?'':`<p class="soft">${day<dayOf()?'Nothing logged.':'Nothing planned.'}</p>`}<div class="stk">${button('close','','Close',{cls:'alt'})}</div>`)
 }
 
 export function todayPage(s,backup){
@@ -96,7 +112,6 @@ export function todayPage(s,backup){
     <section class="jobs"><h1>${jobs.length||tookOff?'Today’s workouts':'Rest day'}</h1>${jobs.join('')||`<p class="soft">${tookOff?'Nothing left for today.':'Nothing planned today.'}</p>`}${button('addWorkout','','Add a workout',{cls:'alt wide'})}</section>
     ${notes.filter(()=>!hurt).map(n=>note(esc(n.text))).join('')}
     ${checkInCard(s,day)}
-    ${comingUp(s.events)}
     ${weekPanel(s,day)}
     <p class="soft small" style="margin-top:26px">Prototype. ${esc(backup)}</p>`,
     foot:tabs('today')

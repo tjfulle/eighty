@@ -15,11 +15,13 @@ const later=(time,mins)=>{const[h,m]=time.split(':'),t=+h*60+ +m+mins;return[t/6
 const times=({time,mins})=>time?clock(time)+(mins?' to '+clock(later(time,mins)):''):mins?hours(mins):''
 const small=t=>t?`<small>${esc(t)}</small>`:''
 const eventCard=e=>button('event',e.key,`<b><small>${shortDay(e.day,{month:'short'})}</small>${+e.day.slice(8)}</b><span>${esc(title(e))}${small([e.n!==e.type&&e.type,e.len>1?'through '+shortDay(lastDay(e)):shortDay(e.day,{weekday:'long'})].filter(Boolean).join(', '))}${small(times(e))}${small(e.where)}</span>`,{cls:'ev'})
-/** The next three, for the front page. */
-export function comingUp(events){
-  const next=events.filter(e=>!over(e))
-  return`<div class="weekhead"><h2>Upcoming events</h2>${button('event','','Add event',{cls:'small'})}</div>${next.slice(0,3).map(eventCard).join('')||'<p class="soft">Nothing yet.</p>'}${next.length>3?button('go','events',`See all ${next.length}`,{cls:'plain wide'}):''}`
+export const eventsOn=(events,day)=>events.filter(e=>e.day<=day&&lastDay(e)>=day)
+/** Under the week on the front page: the next three, or a week's own when he looks at another week. */
+export function weekEvents(events,first){
+  const next=events.filter(e=>!over(e)),list=first?events.filter(e=>e.day<=addDays(first,6)&&lastDay(e)>=first):next.slice(0,3)
+  return`${list.map(eventCard).join('')||`<p class="soft">${first?'No events this week.':'No events yet.'}</p>`}${!first&&next.length>3?button('go','events',`See all ${next.length}`,{cls:'plain wide'}):''}`
 }
+export const eventRow=e=>button('event',e.key,`${esc(title(e))}${small([e.n!==e.type&&e.type,times(e),e.where].filter(Boolean).join(', '))}`)
 export const eventList=events=>`${events.map(eventCard).join('')}${button('event','','Add an event',{cls:'alt wide'})}`
 export function eventsPage({events}){
   const past=events.filter(over)
@@ -27,6 +29,11 @@ export function eventsPage({events}){
     view:`<h1>Events</h1>${eventList(events.filter(e=>!over(e)))}${past.length?`<h2>Past</h2>${past.toReversed().map(e=>button('event',e.key,`<b>${esc(title(e))}<small>${shortDay(e.day,{month:'short',day:'numeric',year:'numeric'})}</small></b>`,{cls:'today'})).join('')}`:''}`,
     foot:button('go','home','Back',{cls:'alt'})
   }
+}
+const longDay=day=>shortDay(day,{weekday:'long',month:'long',day:'numeric'})
+function infoSheet(e){
+  const rows=[['Type',e.n!==e.type&&esc(e.type)],['Date',longDay(e.day)],['Ends',e.len>1&&longDay(lastDay(e))],['Time',times(e)],['Location',e.where&&`${esc(e.where)}<br><a href="https://www.google.com/maps/search/?api=1&query=${esc(encodeURIComponent(e.where))}" target="_blank" rel="noopener">Open in Maps</a>`]].filter(q=>q[1])
+  sheet(`<h1>${esc(title(e))}</h1><dl class="info">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><div class="stk">${button('evEdit',e.key,'Edit',{cls:'alt'})}${button('close','','Close')}</div>`)
 }
 const manyDays=()=>!!ev.end&&ev.end>ev.day
 function eventSheet(problem=''){
@@ -36,8 +43,9 @@ function eventSheet(problem=''){
 /** `from()` gives where events are kept right now: {list, save(key, event or null)}. */
 export const eventActions=({redraw,from})=>{
   const done=e=>{if(source.save(key,e)){closeSheet();redraw()}}
-  return{
-    event:v=>{
+  const actions={
+    event:v=>v?infoSheet(from().list().find(e=>e.key===v)):actions.evEdit(),
+    evEdit:v=>{
       source=from();isNew=!v;key=v||'e-'+Date.now()
       const{key:_,big,tests,...old}=isNew?{type:'Showcase',n:'',day:'',len:1}:source.list().find(e=>e.key===v)
       ev={...old,type:TYPES.includes(old.type)?old.type:'Game',end:old.len>1?lastDay(old):''};eventSheet()
@@ -51,6 +59,7 @@ export const eventActions=({redraw,from})=>{
     },
     evDrop:()=>done(null)
   }
+  return actions
 }
 export function eventInput(el){
   if(el.id==='ev-n')ev.n=el.value

@@ -11,7 +11,7 @@ import{NAME,openStore}from'./store.js'
 import{backupPage,backupStatus,importPage,logOutSheet,settingsActions,settingsPage}from'./settings.js'
 import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage,setupStarted,startPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
-import{addSheet,addToday,checkedIn,daySheet,lookSheet,sessionSheet,skillSheet,swapSheet,swapToday,takeOffToday,todayPage,weekBack}from'./today.js'
+import{addSheet,addToday,checkedIn,daySheet,lookSheet,sessionSheet,skillSheet,swapSheet,swapToday,takeOffToday,todayPage,weekMove}from'./today.js'
 import{$,button,closeSheet,comingSoon,pickInput,esc,page,sheet}from'./ui.js'
 import{openWeek,refreshWeek,weekActions,weekPage}from'./week.js'
 import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInput,workoutPage}from'./workout.js'
@@ -60,7 +60,7 @@ const ACTIONS={
   close:closeSheet,go:show,section:i=>{openSection(store.records.profile,+i);screen='setup';redraw(true)},resume:()=>show('workout'),
   skill:v=>skillSheet(state(),v),look:v=>lookSheet(state(),v),swapDay:v=>swapSheet(state(),v),swapTodayTo:id=>{swapToday(state().routines[id]);closeSheet();redraw(true)},
   addWorkout:()=>addSheet(state()),addToday:id=>{addToday(state().routines[id]);closeSheet();redraw()},takeOffToday:id=>{takeOffToday(id);closeSheet();redraw()},
-  day:v=>daySheet(state(),v),weekBack:v=>{weekBack(+v);redraw()},session:v=>sessionSheet(state(),v),
+  day:v=>daySheet(state(),v),weekMove:v=>{weekMove(+v);redraw()},session:v=>sessionSheet(state(),v),
   start:v=>{
     // Every way into a workout comes through here, so none gets past the arm rules.
     const s=state();if(overLimit(s,dayOf(),s.routines[v]))return lookSheet(s,v)

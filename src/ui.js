@@ -36,6 +36,7 @@ const ICONS={
   moon:'<path d="M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10z"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
   check:'<path d="M5 12.5 10 17l9-10"/>',
+  flag:'<path d="M6 21V4h12l-3 4 3 4H6"/>',
   trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/>',
   clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
   calendar:'<path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/>',

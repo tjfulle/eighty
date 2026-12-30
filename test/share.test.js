@@ -10,7 +10,7 @@ test('a routine comes out the way it went in, with its own drills',()=>{
   const items=[{drills:['tarp-hops'],use:'one',text:'3 × 8–10',dose:{sets:3,lo:8,hi:10},note:'Soft hands'},{drills:['wall-ball'],use:'one',text:'',dose:{}}],got=fromLink(link({n:'Coach’s infield',items}),DRILLS)
   assert.deepEqual(got,{n:'Coach’s infield',items,drills:[mine]})
 })
-test('every shipped routine survives the trip',()=>{for(const r of Object.values(ROUTINES)){const got=fromLink(link(r),DRILLS);assert.deepEqual(got.items.map(i=>[i.drills,i.use,i.text]),r.items.map(i=>[i.drills,i.use,i.text||'']),r.id);assert.deepEqual(got.drills,[])}})
+test('every shipped routine survives the trip',()=>{for(const r of Object.values(ROUTINES).filter(r=>!r.from)){const got=fromLink(link(r),DRILLS);assert.deepEqual(got.items.map(i=>[i.drills,i.use,i.text]),r.items.map(i=>[i.drills,i.use,i.text||'']),r.id);assert.deepEqual(got.drills,[])}})
 test('a drill he already has isn’t replaced',()=>assert.deepEqual(fromLink(link({n:'A',items:[{drills:['tarp-hops'],use:'one'}]}),drills).drills,[]))
 test('junk is refused, and bad parts are dropped',()=>{
   for(const h of['','#today','#routine=','#routine=%%%',raw(null),raw([]),raw({items:'x'}),raw({n:'A',items:[{drills:['nope']}]}),raw({n:'A',items:[{drills:['__proto__','constructor']}]}),'#routine='+'A'.repeat(30000)])assert.equal(fromLink(h,DRILLS),null,h.slice(0,40))

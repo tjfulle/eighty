@@ -11,7 +11,7 @@
 // plan        {week: seven lists of {routine} or {skill}}, repeated every week
 // profile, limits, meta
 import{DRILLS}from'./drills.js'
-import{ROUTINES,pickedItems}from'./routines.js'
+import{ROUTINES,dayItems,pickedItems,picksOf}from'./routines.js'
 
 export const VERSION=1
 export const METRICS={
@@ -47,7 +47,8 @@ export function readAll(records){
   const of=p=>Object.entries(records).filter(([k])=>k.startsWith(p+'-')).map(([key,v])=>({key,...v}))
   const over=(shipped,p)=>{const out={...shipped};for(const{key,...v}of of(p))out[v.id]={...(shipped[v.id]||{arm:0,legs:0,items:[]}),...v};return out}
   const routines=over(ROUTINES,'r')
-  for(const r of Object.values(routines))if(r.on)routines[r.id]={...r,items:pickedItems(ROUTINES[r.id],r.on)}
+  for(const id in ROUTINES){const r=routines[id],on=picksOf(r);routines[id]={...r,on,items:pickedItems(ROUTINES[id],on)}}
+  for(const r of Object.values(routines))if(r.from)routines[r.id]={...r,items:dayItems(routines[r.from].items,r.day)}
   return{
     profile:records.profile,plan:records.plan,limits:{...LIMITS,...records.limits},
     sessions:of('s').sort((a,b)=>a.at-b.at),checks:of('a').sort((a,b)=>a.at-b.at),readings:of('m').sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0),events:of('e').sort((a,b)=>a.day<b.day?-1:1),

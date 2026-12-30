@@ -190,3 +190,5 @@ routine infield-b
 routine infield-solo
 routine tune-up
 routine recovery
+routine throwing
+routine distance-throw

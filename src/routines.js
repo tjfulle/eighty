@@ -3,11 +3,14 @@ import{slug}from'./drills.js'
 //
 // Routine: id, n, skill, focus, min, solo (only done when he picks it), items,
 //   list (a page to read, with a clock, instead of something to check off),
+//   checklist (only a list to turn on and off), from and day (a day that takes its items from a checklist),
 //   arm (when the routine asks more of the arm than its drills say), event (only used around one)
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
 //   dose   {sets, lo, hi, rest} or {sets} or {secs, rounds}, plus text to show
 //   amounts  what to do of each drill, when they differ
 //   n      a name, when the item is more than its one drill
+//   off    not on until he turns it on
+//   days   the days of the cycle it's in, when it isn't all of them
 const one=(names,text,dose,more)=>({drills:names.split('|').map(slug),use:'one',text,dose,...more})
 const some=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'some'})
 const every=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'all'})
@@ -15,6 +18,8 @@ const every=(n,names,text,dose,more)=>({...one(names,text,dose,more),n,use:'all'
 const each=(n,list)=>{const q=list.split('|').map(t=>t.split('~'));return{...every(n,q.map(t=>t[0]).join('|')),amounts:Object.fromEntries(q.map(([d,t])=>[slug(d),t]))}}
 const lifts=(n,names,text,sets,lo,hi,more)=>({...one(names,text,{sets,lo,hi,...more?.dose}),n,...(more?.note?{note:more.note}:{})})
 const s30=names=>names.split('|').map(n=>one(n,'30 s',{secs:30}))
+// Only on these days of the throwing cycle.
+const on=(days,item)=>({...item,days})
 const REST={dose:{rest:150}}
 
 const ladder=every('Ladder','Ickey shuffle|Lateral shuffle|1-in, 2-out|Crossover steps','3 min',{secs:180},{note:'Two or three patterns. Quick and tall. This is a warm-up.',optional:true})
@@ -34,9 +39,17 @@ const list=[
     each('Activation','Glute bridge~× 10|Side plank~20 s / side|Scap push-ups~× 10'),
     each('Arm care','Pull-aparts~× 12|Rows~× 12|External rotation at side~10 / arm|External rotation at 90°~8 / arm|D1 diagonal pattern~10 / arm|D2 diagonal pattern~10 / arm|Serratus wall slides~× 10'),
     each('Speed','Pogo hops~2 × 10|A-skips~2 passes|Lateral bounds, stick landing~4 / side|Shuffle 3-5-7 to sprint~2 / direction|Crossover step, 10 yd sprint~2 / direction|Build-ups 70, 80, 90%~1 each')]},
-  {id:'easy-throw',list:true,n:'Easy throw',skill:'throwing',min:15,focus:'Stay loose. Nothing hard.',items:[...s30('Wrist flips|Kneeling figure 8|Kneeling power position|Standing figure 8|Standing power position|Tempo arm swings'),one('Easy catch|Easy throws into a net','5–8 min',{},{note:'Relaxed, comfortable distance. No long toss, no throwing for speed.'})]},
-  {id:'full-throw',list:true,n:'Full throwing',skill:'throwing',min:30,focus:'Long toss and quick release',items:[...s30('Wrist flips|Kneeling figure 8|Kneeling power position|Standing figure 8|Standing power position|Tempo arm swings|Boxers|Jump backs|180s|Throw on run'),
-    one('Long toss progression','Build out'),one('On top from 70′','Pull in'),one('Quick feet, quick release','20 s × 2',{sets:2,secs:20},{note:'Count your throws.'}),every('Position-specific movement','Ground ball|Fly ball')]},
+  // One checklist, and a three-day cycle that takes its drills from it.
+  {id:'throwing',checklist:true,n:'Throwing',skill:'throwing',focus:'Three days that take turns: distance, velocity, recovery.',items:[
+    ...s30('Wrist flips'),on([3],{...one('Kneeling figure 8','30 s',{secs:30}),off:true}),on([3],{...one('Kneeling power position','30 s',{secs:30}),off:true}),
+    on([1,3],one('Standing figure 8','30 s',{secs:30})),on([1,2],one('Standing power position','30 s',{secs:30})),on([2,3],one('Tempo arm swings','30 s',{secs:30})),
+    one('Easy catch','5–8 min',{},{note:'Relaxed, comfortable distance.'}),...s30('Boxers|Jump backs|180s'),
+    on([1],one('Throw on run','30 s',{secs:30})),on([1],one('Fly ball','5 each side',{},{note:'Get behind it, then throw through it.'})),on([1],one('Long toss progression','40–50 throws, out to 120 ft',{},{note:'Some arc, nice and loose. This is distance, not effort.'})),
+    on([2],one('Quick feet, quick release','20 s × 2',{sets:2,secs:20},{note:'Count your throws.'})),on([2],one('On top from 70′','10 throws',{},{note:'Full effort, regular ball. Use a radar gun if you have one.'})),
+    on([3],one('Ground ball','5 each side',{},{note:'Footwork first. Film a few throws and watch them.'})),on([3],one('Easy throws into a net','5 min',{},{note:'When you’re on your own.'}))]},
+  {id:'distance-throw',from:'throwing',day:1,arm:1.5,list:true,n:'Throwing: distance',skill:'throwing',min:35,focus:'Long toss, nice and loose',items:[]},
+  {id:'full-throw',from:'throwing',day:2,arm:2,list:true,n:'Throwing: velocity',skill:'throwing',min:30,focus:'Fewer throws, full effort',items:[]},
+  {id:'easy-throw',from:'throwing',day:3,list:true,n:'Throwing: recovery',skill:'throwing',min:20,focus:'Light throws and clean footwork',items:[]},
   {id:'speed-a',n:'Speed A',skill:'speed',min:35,focus:'First step and steals',items:[ladder,
     one('Broad jump','4 × 3',{sets:4},{note:'Stick the landing. Measure your best one.'}),one('Box jump','3 × 4',{sets:3},{note:'Step down, don’t jump down. No box? Do squat jumps.'}),one('Lateral bounds','3 × 6 / side',{sets:3},{note:'Stick each landing.'}),
     one('10 yd starts','4 reps',{sets:4},{note:'Go when you’re ready. Full speed.'}),one('Steal starts, 30 yd','4 reps',{sets:4},{note:'From your lead. Go when you’re ready.'}),
@@ -97,11 +110,13 @@ export function load(routine,drills){
 export const pickKey=(item,drill)=>(item.n||item.drills[0])+'/'+drill
 /** The shipped item that a changed one came from. */
 export const shippedItem=(id,item)=>ROUTINES[id].items.find(i=>i.n===item.n&&item.drills.every(d=>i.drills.includes(d)))
-/** What's on in a shipped routine. Until he changes it: the first choice of each 'pick one', and all of everything else. */
-export const picksOf=routine=>routine.on||routine.items.flatMap(i=>(i.use==='one'?i.drills.slice(0,1):i.drills).map(d=>pickKey(shippedItem(routine.id,i),d)))
+/** What's on in a shipped routine. Until he changes it: the first choice of each 'pick one', and all of everything else that isn't `off`. */
+export const picksOf=routine=>routine.on||routine.items.filter(i=>!i.off).flatMap(i=>(i.use==='one'?i.drills.slice(0,1):i.drills).map(d=>pickKey(shippedItem(routine.id,i)||i,d)))
 /** The items with only what's on. Two lifts on in the same item become two items, and the ones that are off stay as swaps. */
 export const pickedItems=(routine,on)=>routine.items.flatMap(item=>{
   const isOn=d=>on.includes(pickKey(item,d)),picked=item.drills.filter(isOn)
   if(!picked.length)return[]
   return item.use==='one'?picked.map(d=>({...item,drills:[d,...item.drills.filter(q=>!isOn(q))]})):[{...item,drills:picked}]
 })
+/** The items of one day in a cycle. */
+export const dayItems=(items,day)=>items.filter(i=>!i.days||i.days.includes(day))

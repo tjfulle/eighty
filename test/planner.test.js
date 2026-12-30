@@ -17,7 +17,7 @@ test('weekday and week start',()=>{assert.equal(weekday(START),0);assert.equal(w
 const DAY=n=>addDays(START,n),main=p=>ids(p).filter(i=>!['easy-throw','quick-tee'].includes(i))
 test('a typical week: gym then skills on weekdays, a long Saturday, Wednesday and Sunday off',()=>{
   const s=setup(),got=[];for(let i=0;i<7;i++){const p=planDay(s,DAY(i));got.push(ids(p).join());for(const q of p.items)s.sessions.push(session(s,DAY(i),q.routine.id))}
-  assert.deepEqual(got,['speed-a,agility,full-throw,quick-tee','strength-a,easy-throw,quick-tee','','speed-b,agility,full-throw,quick-tee','easy-throw,catching-a,hitting-a,quick-tee','strength-b,easy-throw,catching-a,infield-a,hitting-c,quick-tee',''])
+  assert.deepEqual(got,['speed-a,agility,distance-throw,quick-tee','strength-a,full-throw,quick-tee','','speed-b,agility,easy-throw,quick-tee','distance-throw,catching-a,hitting-a,quick-tee','strength-b,full-throw,catching-a,infield-a,hitting-c,quick-tee',''])
 })
 test('changing one box leaves everything else alone',()=>{
   const s=setup(),was=s.plan.week;was[0]=[{routine:'agility'},{routine:'hitting-b'},{routine:'recovery'}]
@@ -27,21 +27,34 @@ test('changing one box leaves everything else alone',()=>{
   }
   assert.deepEqual(toggleKind(was,0,'hitting',s)[0],[{routine:'agility'},{routine:'recovery'}])
 })
-test('he throws hard on the first day his arm is ready, and easy after that',()=>{
+test('throwing goes distance, velocity, recovery, and velocity turns into recovery past his limit',()=>{
   const s=setup({hard:1}),threw=[];for(let i=0;i<7;i++)for(const q of planDay(s,DAY(i)).items){if(q.routine.skill==='throwing')threw.push(q.routine.id);s.sessions.push(session(s,DAY(i),q.routine.id))}
-  assert.deepEqual(threw,['full-throw',...Array(4).fill('easy-throw')])
-  const s2=setup({hard:0});assert.ok(ids(planDay(s2,START)).includes('easy-throw'));assert.deepEqual(planDay(s2,START).notes,[])
+  assert.deepEqual(threw,['distance-throw','full-throw','easy-throw','distance-throw','easy-throw'])
+  const s2=setup({hard:0});s2.sessions=[session(s2,addDays(START,-1),'distance-throw')];assert.ok(ids(planDay(s2,START)).includes('easy-throw'));assert.deepEqual(planDay(s2,START).notes,[])
 })
 test('his own routine next to a shipped one: each clears itself',()=>{
   const s=setup(),mine=(id,skill)=>{s.routines[id]={id,n:id,skill,mine:true,items:[{drills:['swing-away'],use:'one'}]}};mine('own-hit','hitting');mine('own-throw','throwing')
   s.plan.week[0]=[{routine:'hitting-a'},{routine:'own-hit'},{skill:'throwing'},{routine:'own-throw'}];s.plan.week[1]=[{routine:'quick-tee'}]
-  s.sessions.push(session(s,START,'own-throw'));assert.ok(!ids(planDay(s,START)).includes('own-throw'));assert.ok(ids(planDay(s,START)).some(i=>/^(easy|full)-throw/.test(i)))
+  s.sessions.push(session(s,START,'own-throw'));assert.ok(!ids(planDay(s,START)).includes('own-throw'));assert.ok(ids(planDay(s,START)).some(i=>/^(distance|full|easy)-throw/.test(i)))
   s.sessions.push(session(s,START,'own-hit'));assert.ok(!ids(planDay(s,DAY(1))).includes('own-hit'))
 })
 test('a shipped routine he added doesn’t double up with the row it belongs to',()=>{
   const s=setup();s.plan.week[0]=[{skill:'throwing'},{routine:'full-throw'},{skill:'catching'},{routine:'catching-a'}]
-  assert.deepEqual(ids(planDay(s,START)).map(i=>i.split('-')[0]).sort(),['catching','full']);s.sessions.push(session(s,START,'full-throw'));assert.ok(!ids(planDay(s,START)).some(i=>/throw/.test(i)))
+  assert.deepEqual(ids(planDay(s,START)).map(i=>i.split('-')[0]).sort(),['catching','distance']);s.sessions.push(session(s,START,'full-throw'));assert.ok(!ids(planDay(s,START)).some(i=>/throw/.test(i)))
 })
+test('the cycle waits for him, and a sore arm or a big event skips the long toss too',()=>{
+  const s=setup();s.sessions=[session(s,DAY(0),'distance-throw')];assert.ok(ids(planDay(s,DAY(4))).includes('full-throw'))
+  const fresh=setup();fresh.checks=[{at:++at,day:DAY(0),v:'sore'}];assert.ok(ids(planDay(fresh,DAY(0))).includes('easy-throw'));fresh.checks=[];fresh.events=[event(DAY(3))];assert.ok(ids(planDay(fresh,DAY(0))).includes('easy-throw'))
+  assert.ok(ids(planDay(setup({throwDays:1}),DAY(0))).includes('easy-throw'))
+})
+test('long toss and hard throwing never land on the same day, whichever comes first',()=>{
+  for(const week of[[{skill:'throwing'},{routine:'catching-b'}],[{routine:'catching-b'},{skill:'throwing'}]]){const s=setup();s.plan.week[0]=week;assert.equal(planDay(s,START).items.filter(q=>armOf(s,q)>1).length,1)}
+  const s=setup();s.sessions=[session(s,START,'distance-throw')];assert.equal(armLimit(s,START).max,1)
+})
+test('a pitcher never gets long toss or velocity from the cycle, even with the easy drills off',()=>{
+  const s=setup({positions:['P']});s.routines['easy-throw'].items=[];for(let i=0;i<7;i++)assert.ok(planDay(s,DAY(i)).items.every(q=>armOf(s,q)<=1))
+})
+test('a throwing day put in the week by name still takes its turn in the cycle',()=>{const s=setup();s.plan.week[0]=[{routine:'easy-throw'}];assert.deepEqual(ids(planDay(s,START)),['distance-throw'])})
 test('throwing is done for the day once he throws',()=>{for(const id of['easy-throw','full-throw']){const s=setup();s.sessions.push(session(s,START,id));assert.ok(!ids(planDay(s,START)).some(i=>/throw/.test(i)),id)}})
 test('making up a missed workout clears it, not today’s short one',()=>{
   const s=setup();s.plan.week=Array.from({length:7},(_,i)=>i?[{routine:'quick-tee'}]:[{routine:'hitting-a'}])
@@ -69,7 +82,7 @@ test('pain stops throwing, catching and infield until he says it’s good',()=>{
 test('not cleared means no throwing',()=>assert.equal(armLimit(setup({cleared:false}),START).max,0))
 test('someone who hasn’t been throwing builds up first',()=>assert.match(armLimit(setup({throwDays:1}),START).why,/Build up/))
 test('a hard throwing day leaves only easy throwing after it that day',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'));assert.ok(planDay(s,START).items.every(q=>armOf(s,q)<2))})
-test('two hard sessions in one day use up the week',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'),session(s,START,'full-throw'));assert.equal(armLimit(s,addDays(START,3)).max,1)})
+test('two hard sessions in one day use up the week',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'),session(s,START,'full-throw'));assert.equal(armLimit(s,addDays(START,3)).max,1.5)})
 test('the days around a big event',()=>{
   const s=setup(),day=addDays(START,12);s.events=[event(day,{len:2})]
   const on=n=>planDay(s,addDays(day,n))

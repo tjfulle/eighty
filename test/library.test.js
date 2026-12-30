@@ -16,14 +16,14 @@ test('no shipped id has gone missing',()=>{
 test('routines only point to real drills',()=>{for(const r of all)for(const i of r.items)for(const d of i.drills)assert.ok(DRILLS[d],`${r.id}: ${d}`)})
 test('an item with a choice has a name to show',()=>{for(const r of all)for(const i of r.items)if(i.use!=='one'&&i.drills.length>1)assert.ok(i.n,r.id)})
 test('arm and leg loads',()=>{
-  const at=(k,n)=>all.filter(r=>load(r,DRILLS)[k]===n).map(r=>r.id).sort()
-  assert.deepEqual(at('arm',2),['catching-b','full-throw','infield-b'])
+  const at=(k,n)=>Object.values(readAll({}).routines).filter(r=>load(r,DRILLS)[k]===n).map(r=>r.id).sort()
+  assert.deepEqual(at('arm',2),['catching-b','full-throw','infield-b','throwing'])
   assert.deepEqual(at('legs',2),['speed-a','speed-b','strength-a','strength-b'])
 })
 
 const withPicks=(id,change)=>readAll({['r-'+id]:{id,on:change(picksOf(ROUTINES[id]))}}).routines[id].items
 test('every drill in a routine can be turned on or off by itself',()=>{for(const r of all){const keys=r.items.flatMap(i=>i.drills.map(d=>pickKey(i,d)));assert.equal(new Set(keys).size,keys.length,r.id)}})
-test('saving what’s on by default changes nothing',()=>{for(const r of all)assert.deepEqual(withPicks(r.id,on=>on),r.items,r.id)})
+test('what’s on by default is everything not marked off',()=>{for(const r of all)if(!r.from){const want=r.items.filter(i=>!i.off);assert.deepEqual(readAll({}).routines[r.id].items,want,r.id);assert.deepEqual(withPicks(r.id,on=>on),want,r.id)}})
 test('turning things on and off',()=>{
   const squats=on=>withPicks('strength-a',()=>on).filter(i=>i.n==='Squat').map(i=>i.drills)
   assert.deepEqual(squats(['Squat/front-squat']),[['front-squat','back-squat','goblet-squat','trap-bar-squat']])
@@ -34,4 +34,12 @@ test('turning things on and off',()=>{
 test('a usual lift saved the old way is still the one that’s on',()=>{
   const items=structuredClone(ROUTINES['strength-a'].items);items[0].drills=['front-squat','back-squat','goblet-squat','trap-bar-squat']
   const on=picksOf(readAll({'r-strength-a':{id:'strength-a',items}}).routines['strength-a']);assert.ok(on.includes('Squat/front-squat')&&!on.includes('Squat/back-squat'))
+})
+test('a velocity day is hard whatever is left on it',()=>{const s=readAll({'r-throwing':{id:'throwing',on:['Wrist flips/wrist-flips','wrist-flips/wrist-flips']}});assert.deepEqual(['distance-throw','full-throw','easy-throw'].map(d=>load(s.routines[d],DRILLS).arm),[1.5,2,1])})
+test('one throwing list feeds three different days',()=>{
+  const names=(id,records={})=>readAll(records).routines[id].items.flatMap(i=>i.drills),days=['distance-throw','full-throw','easy-throw'],all=days.map(d=>names(d)),daily=['wrist-flips','easy-catch','boxers','jump-backs','180s']
+  for(const d of all)assert.deepEqual(daily.filter(q=>!d.includes(q)),[]);for(const d of names('throwing'))assert.ok(all.some(q=>q.includes(d)),d)
+  assert.deepEqual(ROUTINES.throwing.items.flatMap(i=>i.drills).filter(d=>!names('throwing').includes(d)),['kneeling-figure-8','kneeling-power-position'])
+  assert.deepEqual(days.map(d=>load(readAll({}).routines[d],DRILLS).arm),[1.5,2,1])
+  const r={'r-throwing':{id:'throwing',on:picksOf(ROUTINES.throwing).filter(k=>!k.startsWith('boxers'))}};assert.ok(days.every(d=>!names(d,r).includes('boxers')))
 })

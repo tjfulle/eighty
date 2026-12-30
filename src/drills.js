@@ -2,7 +2,7 @@
 // so ids are never changed or reused. To rename a drill, give it its old id: ['New name',{id:'old-id'}].
 //
 // skill    which part of training it belongs to
-// arm      1 throwing, 2 hard throwing. legs: 1 light, 2 heavy
+// arm      1 throwing, 1.5 long toss, 2 hard throwing. legs: 1 light, 2 heavy
 // partner  can't be done alone
 // log      what can be recorded besides doing it: weight, count {label,max} or number {metric}
 export const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
@@ -16,7 +16,7 @@ const all=[
 
   ...group({skill:'throwing',arm:1},['Wrist flips','Kneeling figure 8','Kneeling power position','Standing figure 8','Standing power position','Tempo arm swings','Easy throws into a net']),
   ...group({skill:'throwing',arm:1,partner:true},['Easy catch','Boxers','Jump backs','180s','Throw on run',
-    ['Long toss progression',{arm:2}],['On top from 70′',{arm:2}],['Quick feet, quick release',{arm:2,...count('Throws in 20 s',99)}],'Ground ball','Fly ball']),
+    ['Long toss progression',{arm:1.5}],['On top from 70′',{arm:2}],['Quick feet, quick release',{arm:2,...count('Throws in 20 s',99)}],'Ground ball','Fly ball']),
 
   ...group({skill:'speed',legs:2},['Box jump','Lateral bounds','10 yd starts','Steal starts, 30 yd','Pogos','Single-leg hops','30 yd fly','Home to first','First to third',
     ['Broad jump',number('broad')],['5-10-5',number('shuttle')],['Timed 60',{partner:true,...number('sixty')}]]),

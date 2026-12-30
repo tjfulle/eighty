@@ -34,7 +34,7 @@ export function todayPage(s,backup){
 
 // ---------- Sheets ----------
 export function skillSheet(s,skill){
-  const list=Object.values(s.routines).filter(r=>r.skill===skill&&!r.event&&!r.hidden)
+  const list=Object.values(s.routines).filter(r=>r.skill===skill&&!r.event&&!r.checklist&&r.items.length&&!r.hidden)
   if(!list.length)return comingSoon()
   if(list.length===1)return lookSheet(s,list[0].id)
   sheet(`<h1>${SKILLS.find(k=>k[0]===skill)[1]}</h1><div class="big" style="margin-top:14px">${list.map(r=>{const last=s.sessions.filter(q=>q.routine===r.id).at(-1);return button('look',r.id,`${esc(r.n)}<small>${esc(r.focus||'')}${last?` Last done ${shortDay(last.day)}.`:''}</small>`)}).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`)

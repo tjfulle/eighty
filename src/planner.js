@@ -26,7 +26,7 @@ const hardDays=({sessions,events},day)=>{
   const thrown=sessions.filter(s=>s.arm===2).map(s=>s.day)
   return[...thrown,...new Set(played.filter(d=>!thrown.includes(d)))].filter(d=>d<=day).sort()
 }
-/** The most he should throw today: 0 nothing, 1 easy, 2 hard. With the reason when it isn't 2. */
+/** The most he should throw today: 0 nothing, 1 easy, 1.5 long toss, 2 hard. With the reason when it isn't 2. */
 export function armLimit(state,day){
   const{profile,limits,sessions,events}=state,feel=armFeel(state,day),easy=why=>({max:1,why})
   if(feel==='pain')return{max:0,why:'You logged arm pain. Stop throwing and tell your parents or coach.'}
@@ -39,9 +39,10 @@ export function armLimit(state,day){
     return from<began?profile.throwDays??0:new Set(sessions.filter(s=>s.skill==='throwing'&&s.day>=from&&s.day<addDays(from,7)).map(s=>s.day)).size
   })
   if(base.some(n=>n<limits.baseDays))return easy(`Build up first: ${limits.baseDays} throwing days a week for two weeks.`)
+  if(sessions.some(s=>s.day===day&&s.arm>1))return easy('You’ve already thrown today. Keep the rest easy.')
   const hard=hardDays(state,day),most=Math.min(limits.hardPerWeek,profile.hard??limits.hardPerWeek)
   if(hard.length&&daysBetween(hard.at(-1),day)<2)return easy('You threw hard in the last day. Leave a day between.')
-  if(hard.filter(d=>d>=weekStart(day)).length>=most)return easy(most?`That’s ${most} hard throwing day${most===1?'':'s'} this week. Keep the rest easy.`:'Your plan has no hard throwing.')
+  if(hard.filter(d=>d>=weekStart(day)).length>=most)return{max:1.5,why:most?`That’s ${most} hard throwing day${most===1?'':'s'} this week. No more hard ones.`:'Your plan has no hard throwing.'}
   return{max:2,why:''}
 }
 
@@ -49,12 +50,12 @@ export function armLimit(state,day){
 function context(state,day){
   const loads={},of=r=>loads[r.id]??=load(r,state.drills),lastDone=id=>state.sessions.filter(s=>s.routine===id).at(-1)?.at||0
   // Routines he built are only used where he put them.
-  // The routine asked for if his arm allows it, else the one of that skill he's gone longest without.
+  // The routine asked for if his arm allows it (for throwing, the recovery day unless told otherwise), else the one of that skill he's gone longest without.
   const choose=(entry,maxArm=2)=>{
-    const fits=r=>r&&!r.hidden&&of(r).arm<=maxArm,asked=state.routines[entry.routine]
+    const fits=r=>r&&!r.hidden&&r.items.length&&of(r).arm<=maxArm,asked=state.routines[entry.routine||entry.skill==='throwing'&&'easy-throw']
     if(fits(asked))return asked
     const skill=entry.skill||asked?.skill
-    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&!r.mine&&!r.solo&&fits(r)).sort((a,b)=>lastDone(a.id)-lastDone(b.id))[0]
+    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&!r.mine&&!r.solo&&!r.checklist&&fits(r)).sort((a,b)=>lastDone(a.id)-lastDone(b.id))[0]
   }
   return{...state,day,of,choose,today:state.sessions.filter(s=>s.day===day),thisWeek:state.sessions.filter(s=>s.day>=weekStart(day)&&s.day<=day),notes:[]}
 }
@@ -72,6 +73,10 @@ const suggest=(entry,routine,why='')=>({entry,routine,why})
 /** Daily work: throwing and quick hitting. It's skipped when missed, and doesn't count as the day's big work. */
 const isDaily=({routine,skill})=>skill==='throwing'||routine==='quick-tee'
 
+const THROWS=['distance-throw','full-throw','easy-throw']
+/** The next day of the throwing cycle. It follows what he last did, not the calendar. */
+export const nextThrow=sessions=>THROWS[(THROWS.indexOf(sessions.findLast(s=>THROWS.includes(s.routine))?.routine)+1)%3]
+
 // Today's workouts from the week. On a day with nothing big planned or done, the first one missed this week comes too.
 function fromPlan(c){
   const{plan,routines,thisWeek,today,day,choose}=c,i=weekday(day)
@@ -85,8 +90,8 @@ function fromPlan(c){
   }
   const pitches=positionSkills(c.profile).includes('pitching'),shippedThrow=r=>r?.skill==='throwing'&&!r.mine
   const pick=(q,why)=>{
-    // A full throw whenever his arm allows one, and the arm rules turn the rest into easy ones. A pitcher's hard throws go to pitching.
-    const r=choose(q.skill==='throwing'&&!q.routine?{routine:pitches?'easy-throw':'full-throw'}:q.entry)
+    // A pitcher's hard throws go to pitching, so he only gets the easy day.
+    const cycles=q.skill==='throwing'&&(!q.routine||THROWS.includes(q.routine)),r=cycles?choose({routine:pitches?'easy-throw':nextThrow(c.sessions)},pitches?1:2):choose(q.entry)
     const done=s=>s.skill===r.skill&&(shippedThrow(r)?shippedThrow(routines[s.routine]):!isDaily(q)&&!isDaily(s))
     return r&&!today.some(done)?[suggest(q.entry,r,why)]:[]
   }
@@ -123,13 +128,13 @@ function protectArm(items,c){
   const limit=armLimit(c,c.day)
   // A bullpen is hard throwing the app doesn't see, so nothing else that day is.
   const bullpen=c.plan.week[weekday(c.day)].some(e=>e.skill==='pitching')
-  let left=bullpen||c.today.some(s=>s.arm===2)?Math.min(1,limit.max):limit.max,held=false
+  let left=bullpen||c.today.some(s=>s.arm>1)?Math.min(1,limit.max):limit.max,held=false
   const taken=new Set([...c.today.map(s=>s.routine),...items.map(q=>q.routine?.id)])
   const out=items.flatMap(q=>{
     if(q.event)return[q]
     const arm=c.of(q.routine).arm
     if(limit.max===0&&(arm||usesArm(q.routine,c.drills))){held=true;return[]}
-    if(arm<=left){if(arm===2)left=1;return[q]}
+    if(arm<=left){if(arm>1)left=1;return[q]}
     if(!isDaily(q.routine))held=true
     const softer=c.choose({skill:q.routine.skill},left)
     if(!softer||taken.has(softer.id))return[]
@@ -153,7 +158,7 @@ export function planDay(state,day){
 // ---------- The week ----------
 /** The position work he does, main position first. */
 export const positionSkills=profile=>[...new Set(profile.positions.map(p=>POSITION_SKILLS[p]))]
-const routineFor=(entry,routines)=>routines[entry.routine]||Object.values(routines).find(r=>r.skill===entry.skill&&!r.solo)
+const routineFor=(entry,routines)=>routines[entry.routine]||Object.values(routines).find(r=>r.skill===entry.skill&&!r.solo&&!r.checklist)
 
 /** What can go in a day, in the order he does it, and the skills each covers. */
 const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],pitching:['pitching'],catching:['catching'],firstbase:['firstbase'],infield:['infield'],outfield:['outfield'],hitting:['hitting'],daily:[]}

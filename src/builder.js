@@ -41,7 +41,7 @@ const library=()=>`<input id="b-find" type="search" value="${esc(find)}" placeho
 const card=r=>button('b-routine',r.id,`<b>${esc(r.n)}<small>${facts(r)}</small></b>`,{cls:'today'})
 export const drillsPage=()=>({
   view:`<h1>Drills</h1><div class="seg" style="margin-top:12px">${button('b-tab','routines','Routines',{on:tab==='routines'})}${button('b-tab','all','All drills',{on:tab==='all'})}</div>
-  ${tab==='all'?`<div style="margin-top:14px">${library()}</div>`:`${button('b-new','',draft?'Keep building “'+esc(draft.n||'your routine')+'”':'Build a routine',{cls:'go wide'})}${mine().length?`<h2>Mine</h2>${mine().map(card).join('')}`:''}<h2>Ready to go</h2>${Object.values(state.routines).filter(r=>!r.mine&&!r.event&&!r.hidden).map(card).join('')}`}`,
+  ${tab==='all'?`<div style="margin-top:14px">${library()}</div>`:`${button('b-new','',draft?'Keep building “'+esc(draft.n||'your routine')+'”':'Build a routine',{cls:'go wide'})}${mine().length?`<h2>Mine</h2>${mine().map(card).join('')}`:''}<h2>Ready to go</h2>${Object.values(state.routines).filter(r=>!r.mine&&!r.event&&!r.checklist&&r.items.length&&!r.hidden).map(card).join('')}`}`,
   foot:button('go','home','Back',{cls:'alt'})
 })
 export function buildPage(){
@@ -72,7 +72,7 @@ function itemSheet(){
 }
 function drillSheet(id){
   const d=state.drills[id],own=!DRILLS[id]
-  sheet(`<h1>${esc(d.n)}</h1><p class="soft">${[SKILL_NAMES[d.skill],d.partner?'needs a partner':'solo',d.arm===2?'hard throwing':d.arm?'easy throwing':'',d.legs===2?'heavy on the legs':''].filter(Boolean).join(', ')}</p>${d.note?note(esc(d.note)):''}<div class="stk">${d.video?`<a class="btn alt" href="${esc(d.video)}" target="_blank" rel="noopener">Watch the video</a>`:''}${draft?button('b-put',id,'Add it to the routine',{cls:'go'}):''}${button('b-editDrill',id,own?'Edit':'Change the video or note',{cls:'alt'})}${button('close','','Close')}</div>`)
+  sheet(`<h1>${esc(d.n)}</h1><p class="soft">${[SKILL_NAMES[d.skill],d.partner?'needs a partner':'solo',d.arm===2?'hard throwing':d.arm===1?'easy throwing':d.arm?'long toss':'',d.legs===2?'heavy on the legs':''].filter(Boolean).join(', ')}</p>${d.note?note(esc(d.note)):''}<div class="stk">${d.video?`<a class="btn alt" href="${esc(d.video)}" target="_blank" rel="noopener">Watch the video</a>`:''}${draft?button('b-put',id,'Add it to the routine',{cls:'go'}):''}${button('b-editDrill',id,own?'Edit':'Change the video or note',{cls:'alt'})}${button('close','','Close')}</div>`)
 }
 function ownSheet(problem=''){
   const old=!!drill.key,shipped=DRILLS[drill.id],chip=(k,v,l)=>button('b-set',k+':'+v,l,{on:String(drill[k]??'')===String(v)})

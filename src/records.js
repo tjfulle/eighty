@@ -29,7 +29,7 @@ const CHECKS={
   e:v=>isDay(v.day)&&v.len>=1&&Array.isArray(v.tests),
   m:v=>METRICS[v.metric]&&v.v>=METRICS[v.metric].min&&v.v<=METRICS[v.metric].max&&isDay(v.day),
   a:v=>Number.isFinite(v.at)&&isDay(v.day)&&FEELS.includes(v.v),
-  profile:v=>Array.isArray(v.days)&&v.days.length===7,plan:v=>Array.isArray(v.week)&&v.week.length===7,
+  profile:v=>Array.isArray(v.positions),plan:v=>Array.isArray(v.week)&&v.week.length===7,
   limits:v=>v.hardPerWeek>=0&&v.hardPerWeek<=LIMITS.hardPerWeek&&v.baseDays>=0,meta:v=>v.v>=1&&isText(v.athlete)
 }
 const KEEP=['d','r']
@@ -45,7 +45,7 @@ export function check(key,value){
 /** Sorts the flat map into what the rest of the app works with. */
 export function readAll(records){
   const of=p=>Object.entries(records).filter(([k])=>k.startsWith(p+'-')).map(([key,v])=>({key,...v}))
-  const over=(shipped,p)=>{const out={...shipped};for(const{key,...v}of of(p))out[v.id]={...(shipped[v.id]||{arm:0,legs:0,needs:[],items:[]}),...v};return out}
+  const over=(shipped,p)=>{const out={...shipped};for(const{key,...v}of of(p))out[v.id]={...(shipped[v.id]||{arm:0,legs:0,items:[]}),...v};return out}
   return{
     profile:records.profile,plan:records.plan,limits:{...LIMITS,...records.limits},
     sessions:of('s').sort((a,b)=>a.at-b.at),checks:of('a').sort((a,b)=>a.at-b.at),readings:of('m').sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0),events:of('e').sort((a,b)=>a.day<b.day?-1:1),

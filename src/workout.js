@@ -3,7 +3,7 @@
 import{dayOf}from'./days.js'
 import{nextSets,lastSets,numbers,readyForMore,timesDone}from'./history.js'
 import{METRICS}from'./records.js'
-import{canDo,gearOf,load}from'./routines.js'
+import{load}from'./routines.js'
 import{NAME}from'./store.js'
 import{$,button,closeSheet,esc,icon,note,sheet}from'./ui.js'
 import{beep}from'./sound.js'
@@ -23,8 +23,7 @@ const planned=item=>item.dose.sets-(w.light&&item.dose.sets>1?1:0)
 export function startWorkout(from,routine,light){
   state=from
   if(w&&w.routine===routine.id)return
-  const gear=gearOf(state.profile),possible=item=>item.drills.filter(id=>state.drills[id]&&canDo(state.drills[id],state.profile,gear))
-  // Skips what he can't do today with what he has, if the routine allows it.
+  const possible=item=>item.drills.filter(id=>state.drills[id]&&!state.drills[id].hidden)
   const items=structuredClone(routine.items).filter(i=>possible(i).length||!i.optional)
   w={routine:routine.id,n:routine.n,skill:routine.skill,list:!!routine.list,...load(routine,state.drills),light:!!light,start:Date.now(),spent:0,since:Date.now(),at:0,items,did:items.map(i=>({drill:possible(i)[0]||i.drills[0]}))}
   w.items.forEach((item,i)=>{if(kindOf(item)==='lift')planLift(i)})

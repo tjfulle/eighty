@@ -1,7 +1,7 @@
 import{slug}from'./drills.js'
 // The shipped routines. A routine only points to drills, by id.
 //
-// Routine: id, n, skill, focus, min, solo (the stand-in when he is alone), items,
+// Routine: id, n, skill, focus, min, solo (only done when he picks it), items,
 //   list (a page to read, with a clock, instead of something to check off),
 //   arm (when the routine asks more of the arm than its drills say), event (only used around one)
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
@@ -90,12 +90,4 @@ export const ROUTINES=Object.fromEntries(list.map(r=>[r.id,r]))
 export function load(routine,drills){
   const picks=routine.items.flatMap(i=>i.drills.map(id=>drills[id]).filter(Boolean)),heavy=routine.items.filter(i=>i.drills.some(id=>drills[id]?.legs===2)).length
   return{arm:Math.max(routine.arm||0,...picks.map(d=>d.arm)),legs:heavy>1?2:Math.min(1,Math.max(0,...picks.map(d=>d.legs)))}
-}
-const HAS={gym:['dumbbells','box','medball','wall'],feeder:['net']}
-export const gearOf=profile=>new Set((profile.gear||[]).flatMap(g=>[g,...(HAS[g]||[])]))
-export const canDo=(drill,profile,gear=gearOf(profile))=>!drill.hidden&&(!drill.partner||profile.partner!=='never')&&drill.needs.every(g=>gear.has(g))
-/** True if every item he can't skip has at least one drill he has the gear and company for. */
-export function usable(routine,profile,drills){
-  const gear=gearOf(profile)
-  return!routine.hidden&&routine.items.every(i=>i.optional||i.drills.some(id=>drills[id]&&canDo(drills[id],profile,gear)))
 }

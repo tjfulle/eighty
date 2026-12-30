@@ -128,7 +128,7 @@ export function builderActions({redraw,save,fresh,show,base}){
       sheet(`<h1>${copied?'Link copied':'Copy this link'}</h1><p class="soft">Send it to anyone with Eighty. They get their own copy. It has the drills in it and nothing about you.</p><textarea rows="4" readonly aria-label="Link" style="margin-top:14px">${esc(url)}</textarea><div class="stk">${button('close','','Done',{cls:'go'})}</div>`)
     },
     'b-accept':()=>{const r={id:newId(),n:shared.n,arm:shared.arm,items:shared.items};state={...state,drills:{...state.drills,...Object.fromEntries(shared.drills.map(d=>[d.id,d]))}};if(save({...Object.fromEntries(shared.drills.map(d=>['d-'+d.id,d])),...record(r)})){tab='routines';closeSheet();show('drills')}},
-    'b-newDrill':()=>{drill={n:find,skill:skill||'infield',arm:0,legs:0,needs:[],partner:false,log:''};ownSheet()},
+    'b-newDrill':()=>{drill={n:find,skill:skill||'infield',arm:0,legs:0,partner:false,log:''};ownSheet()},
     'b-editDrill':id=>{drill={partner:false,log:'',...state.drills[id],key:true};ownSheet()},
     'b-set':v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);drill[k]=k==='arm'||k==='legs'?+x:k==='partner'?x==='true':x;ownSheet()},
     'b-saveDrill':()=>{

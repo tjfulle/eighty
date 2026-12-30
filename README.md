@@ -5,10 +5,10 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | File | What it does |
 |---|---|
 | `src/drills.js` | the shipped drill library |
-| `src/routines.js` | the shipped routines, and what a routine asks of the arm, legs and gear |
+| `src/routines.js` | the shipped routines, and what a routine asks of the arm and legs |
 | `src/records.js` | every kind of record that is stored, and what makes one valid |
 | `src/store.js` | keeps records on the device and syncs them to the athlete's private GitHub repo |
-| `src/planner.js` | designs a typical week from the setup answers, and picks each day's workouts from the week he accepted |
+| `src/planner.js` | holds the typical week he starts from, and picks each day's workouts from the week he accepted |
 | `src/history.js` | bests, next weights and trends, worked out from sessions |
 | `src/days.js` | dates |
 | `src/main.js` | starts the app and shows the right screen |

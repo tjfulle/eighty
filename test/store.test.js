@@ -44,7 +44,7 @@ test('an athlete comes to a new device',async()=>{
   assert.equal(await fresh.connect('t/log','k'),'');assert.deepEqual(fresh.records,old.records)
 })
 test('drills saved before importing join the athlete who comes in',async()=>{
-  const repo=gitHub({meta:{v:1,athlete:'athlete-9'},profile:{days:[0,0,0,0,0,0,0]}}),a=open(repo);a.put('r-mine',{id:'mine'})
+  const repo=gitHub({meta:{v:1,athlete:'athlete-9'},profile:{positions:[]}}),a=open(repo);a.put('r-mine',{id:'mine'})
   assert.equal(await a.connect('t/log','k'),'');assert.equal(a.records.meta.athlete,'athlete-9');assert.equal(repo.data().meta.athlete,'athlete-9');assert.ok(repo.data()['r-mine']);assert.deepEqual(a.sync.dirty,{})
 })
 test('connecting an empty device to an empty repo writes nothing',async()=>{const repo=gitHub();assert.equal(await open(repo).connect('t/log','k'),'');assert.equal(repo.writes,0)})
@@ -75,7 +75,7 @@ test('a change made while syncing isn’t lost',async()=>{
 })
 test('refuses another app’s file, a newer file and another athlete’s, and changes none of them',async()=>{
   for(const[start,why]of[[{'s-x':{ts:1,c:'speed',s:'A',data:{}}},/another app/],[{meta:{v:99,athlete:'athlete-1'},'s-1':{}},/newer version/],[{meta:{v:1,athlete:'someone'},'s-1':session(1)},/different athlete/]]){
-    const repo=gitHub(start),a=open(repo),was=repo.text;a.put('profile',{days:[0,0,0,0,0,0,0]});a.put('s-9',session(9))
+    const repo=gitHub(start),a=open(repo),was=repo.text;a.put('profile',{positions:[]});a.put('s-9',session(9))
     assert.match(await a.connect('t/log','k'),why);assert.equal(repo.text,was);assert.equal(repo.writes,0);assert.deepEqual(Object.keys(a.records).sort(),['meta','profile','s-9']);assert.ok(!a.sync.token)
   }
 })

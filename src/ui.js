@@ -30,9 +30,6 @@ const ICONS={
   diamond:'<path d="M12 4l8 8-8 8-8-8z"/><path d="M12 10l2 2-2 2-2-2z"/>',
   cone:'<path d="M10.5 4h3l4 14h-11zM8.8 10h6.4M7.5 14.5h9M4 20h16"/>',
   moon:'<path d="M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10z"/>',
-  cards:'<rect x="4" y="8" width="13" height="12" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/>',
-  chart:'<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>',
-  gear:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
   check:'<path d="M5 12.5 10 17l9-10"/>',
   next:'<path d="M9 5l7 7-7 7"/>'

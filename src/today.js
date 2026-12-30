@@ -2,7 +2,6 @@
 import{dayOf,daysBetween}from'./days.js'
 import{armFeel,easierThan,overLimit,planDay}from'./planner.js'
 import{METRICS}from'./records.js'
-import{load,usable}from'./routines.js'
 import{button,esc,icon,note,sheet,shortDay}from'./ui.js'
 import{current,feelButtons,setsText}from'./workout.js'
 
@@ -43,7 +42,7 @@ export function skillSheet(s,skill){
 export function lookSheet(s,v){
   const[id,light]=v.split(':'),r=s.routines[id],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r)
   const line=i=>`<dt>${esc(i.n||s.drills[i.drills[0]]?.n)}</dt><dd>${esc(i.text||(i.use==='all'?i.drills.length+' drills':''))}</dd>`
-  sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p><dl>${r.items.map(line).join('')}</dl>${stopped?note(esc(stopped.why),true):usable(r,s.profile,s.drills)?'':note('This one needs gear or a partner you said you don’t have.')}
+  sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p><dl>${r.items.map(line).join('')}</dl>${stopped?note(esc(stopped.why),true):''}
   <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})}${button('close','',stopped?'Close':'Cancel')}</div>`)
 }
 export function sessionSheet(s,key){

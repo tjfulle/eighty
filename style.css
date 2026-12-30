@@ -97,3 +97,5 @@ footer:empty{display:none}
 .strip div{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:4px;color:var(--accent)}.strip .icon{width:17px;height:17px;stroke-width:2.2}
 .wk{display:grid;gap:12px;margin-top:18px}.wk li{display:grid;grid-template-columns:116px 1fr 48px;gap:12px;align-items:center}.wk li>span:last-child{text-align:right;color:var(--soft)}.track{height:8px;border-radius:4px;background:var(--raise);overflow:hidden}.track i{display:block;height:100%;background:var(--accent)}
 .big .on small{color:inherit}
+.top nav{display:flex;align-items:center;gap:2px}.top nav button:not(.me){font-weight:600;padding-inline:12px}
+#foot:has(.tabs){background:var(--card);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}.tabs{display:flex;flex:1;justify-content:center}.tabs button{flex:1;max-width:200px;display:grid;justify-items:center;gap:2px;padding:6px;color:var(--soft);font-size:13px;font-weight:600}.tabs .on{background:none!important;color:var(--accent)!important}

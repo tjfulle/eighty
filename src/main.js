@@ -2,7 +2,7 @@
 import{buildPage,builderActions,builderInput,building,dropRoutine,drillsPage,offerShared,openDrills}from'./builder.js'
 import{dayOf}from'./days.js'
 import{eventActions,eventInput,eventsPage}from'./events.js'
-import{metricsActions,metricsPage}from'./metrics.js'
+import{metricsActions,progressPage}from'./metrics.js'
 import{overLimit}from'./planner.js'
 import{openPicks,picksActions,picksPage}from'./pick.js'
 import{readAll}from'./records.js'
@@ -19,7 +19,7 @@ import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInpu
 let store=openStore()
 const state=()=>readAll(store.records)
 let screen='today',syncProblem='',fromWeek
-const PAGES={start:startPage,setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,picks:picksPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
+const PAGES={start:startPage,setup:setupPage,progress:()=>progressPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,picks:picksPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
 const redraw=fresh=>page(PAGES[screen](),fresh)
 const home=()=>!store.records.profile?setupStarted()?'setup':'start':!store.records.plan?'week':'today'
 function show(next){
@@ -44,7 +44,7 @@ async function sync(){
   // Something saved during the last upload still has to go up.
   if(!syncProblem&&Object.keys(store.sync.dirty).length)return sync()
   // Redrawing would close an open menu.
-  if(['today','settings','metrics','events'].includes(screen)&&!$('#menu:popover-open'))redraw()
+  if(['today','settings','progress','events'].includes(screen)&&!$('#menu:popover-open'))redraw()
 }
 
 const askLogOut=()=>logOutSheet(store.sync,syncProblem,[current()&&'workout',building()&&'routine'].filter(Boolean).join(' and '))

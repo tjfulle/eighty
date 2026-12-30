@@ -13,6 +13,17 @@ export function nextSets(sessions,drill,dose){
     return{w:q?.w?q.w+(up?STEP_UP:0):null,r:!dose.lo?1:q&&!up?q.r:dose.lo}
   })]
 }
+/** How each lift's top set, and each thing he counts, has gone. The most recently done comes first. */
+export function trained({sessions,drills}){
+  const out={}
+  for(const s of sessions)for(const d of s.did){
+    const lift=working(d.sets).some(q=>q.w),v=lift?Math.max(...working(d.sets).map(q=>q.w||0)):d.count
+    if(!Number.isFinite(v))continue
+    const row=out[d.drill]??={id:d.drill,n:d.n,u:lift?'lb':(drills[d.drill]?.label||'').toLowerCase(),list:[]}
+    row.list.push({day:s.day,v})
+  }
+  return Object.values(out).sort((a,b)=>a.list.at(-1).day<b.list.at(-1).day?1:-1)
+}
 /** Test numbers from both places they come from: readings, and drills that measure them. Oldest first, and by time within a day. */
 export function numbers({sessions,readings,drills},metric){
   const own=sessions.flatMap(s=>s.did.filter(d=>d.num&&drills[d.drill]?.metric===metric).map(d=>({day:s.day,at:s.at,v:d.num,how:'practice'})))

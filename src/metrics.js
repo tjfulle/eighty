@@ -1,8 +1,8 @@
-// His test numbers: the latest of each, how it has changed, and adding a new one.
-import{dayOf}from'./days.js'
-import{numbers}from'./history.js'
+// Progress: his test numbers, lifts and counts, how each has changed, and every workout he's logged.
+import{dayOf,weekStart}from'./days.js'
+import{numbers,trained}from'./history.js'
 import{METRICS}from'./records.js'
-import{$,button,sheet,shortDay}from'./ui.js'
+import{$,button,esc,sheet,shortDay,tabs,topBar}from'./ui.js'
 
 export const HOW={exit:'Best off a tee',bat:'From a bat sensor',hand:'From a bat sensor',infield:'Across the diamond',outfield:'With a crow hop',catcher:'Throw to second',pitch:'Fastball off the mound',broad:'Best of three'}
 /** The numbers worth asking this athlete for. */
@@ -19,15 +19,22 @@ export function numberProblem(metric,text){
 
 const date=day=>shortDay(day,{month:'short',day:'numeric',year:'numeric'})
 function changed(list,m){
-  if(list.length<2)return list.length?date(list[0].day):'Not tested yet'
+  if(list.length<2)return date(list[0].day)
   const by=+(list.at(-1).v-list[0].v).toFixed(2),better=m.low?by<0:by>0
   return by?`<span class="${better?'better':''}">${by>0?'+':'−'}${Math.abs(by)} ${m.u}</span> since ${date(list[0].day)}`:`Same as ${date(list[0].day)}`
 }
-export function metricsPage(state){
-  const mine=metricsFor(state.profile),shown=Object.keys(METRICS).filter(k=>mine.includes(k)||numbers(state,k).length)
+const row=(act,k,m,list)=>button(act,k,`<b>${esc(m.n)}<small>${changed(list,m)}</small></b><span class="latest">${list.at(-1).v} <small>${esc(m.u)}</small></span>`,{cls:'today'})
+let shownLog=20
+export function progressPage(state){
+  const mine=metricsFor(state.profile),tested=Object.keys(METRICS).filter(k=>numbers(state,k).length),rest=mine.filter(k=>!tested.includes(k)),{sessions}=state
+  const week=sessions.filter(s=>s.day>=weekStart(dayOf())),mins=week.reduce((t,s)=>t+(s.min||0),0),work=trained(state)
   return{
-    view:`<h1>Metrics</h1><p class="soft">Tap one to add a new number and see your progress.</p>${shown.map(k=>{const m=METRICS[k],list=numbers(state,k);return button('metric',k,`<b>${m.n}<small>${changed(list,m)}</small></b>${list.length?`<span class="latest">${list.at(-1).v} <small>${m.u}</small></span>`:''}`,{cls:'today'})}).join('')}`,
-    foot:button('go','home','Back',{cls:'alt'})
+    head:topBar(dayOf()),
+    view:`<h1>Progress</h1><p class="soft">${week.length} workout${week.length===1?'':'s'}${mins?`, ${mins} min`:''} this week</p>
+    <h2>Test numbers</h2><p class="soft">Tap one to add a new number.</p>${tested.map(k=>row('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
+    <h2>In your workouts</h2>${work.length?work.map(q=>row('trend',q.id,q,q.list)).join(''):'<p class="soft">Lifts and anything you count show up here once you log them.</p>'}
+    <h2>Log</h2>${sessions.length?sessions.toReversed().slice(0,shownLog).map(s=>button('session',s.key,`<b>${esc(s.n)}<small>${shortDay(s.day)}</small></b><span class="soft">${s.min?s.min+' min':''}</span>`,{cls:'today'})).join('')+(sessions.length>shownLog?button('logMore','','Show more',{cls:'alt wide'}):''):'<p class="soft">Finished workouts are listed here.</p>'}`,
+    foot:tabs('progress')
   }
 }
 
@@ -37,7 +44,7 @@ function chart(list,m){
   const at=q=>Date.parse(q.day),from=at(list[0]),span=at(list.at(-1))-from
   const vs=list.map(q=>q.v),lo=Math.min(...vs),hi=Math.max(...vs)
   const xy=q=>[72+(at(q)-from)/span*240,hi===lo?60:104-(q.v-lo)/(hi-lo)*80].map(n=>n.toFixed(1))
-  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${m.n} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="rule" d="M64 24H320M64 104H320"/><text x="0" y="28">${hi} ${m.u}</text>${hi===lo?'':`<text x="0" y="108">${lo} ${m.u}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
+  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${esc(m.n)} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="rule" d="M64 24H320M64 104H320"/><text x="0" y="28">${hi} ${m.u}</text>${hi===lo?'':`<text x="0" y="108">${lo} ${m.u}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
 }
 const FROM={setup:'From setup',practice:'From a workout'}
 function metricSheet(state,k){
@@ -47,10 +54,14 @@ function metricSheet(state,k){
   <div class="stk">${button('metricSave',k,'Save',{cls:'go'})}${button('close','','Close')}</div>
   ${list.length?`<h2>History</h2>${list.toReversed().map(q=>`<div class="past"><b>${q.v} ${m.u}</b><span class="soft">${date(q.day)}${FROM[q.how]?`<small>${FROM[q.how]}</small>`:''}</span>${q.key?button('metricDrop',k+':'+q.key,'Delete',{aria:`Delete ${q.v} ${m.u}, ${date(q.day)}`}):''}</div>`).join('')}`:''}`)
 }
+function trendSheet(state,id){
+  const q=trained(state).find(q=>q.id===id),best=Math.max(...q.list.map(p=>p.v))
+  sheet(`<h1>${esc(q.n)}</h1><p class="soft">${q.u==='lb'?'Heaviest set each time. ':''}Your best: ${best} ${esc(q.u)}</p>${chart(q.list,q)}<h2>History</h2>${q.list.toReversed().map(p=>`<div class="past"><b>${p.v} ${q.u==='lb'?'lb':''}</b><span class="soft">${date(p.day)}</span></div>`).join('')}<div class="stk">${button('close','','Close',{cls:'alt'})}</div>`)
+}
 export const metricsActions=({state,save,redraw})=>{
   const refresh=k=>{redraw();metricSheet(state(),k)}
   return{
-    metric:k=>metricSheet(state(),k),
+    metric:k=>metricSheet(state(),k),trend:id=>trendSheet(state(),id),logMore:()=>{shownLog+=40;redraw()},
     metricSave:k=>{
       const text=$('#metric-v').value,day=$('#metric-day').value,bad=numberProblem(k,text)||(!day||day>dayOf()?'Pick today or an earlier day.':'')
       if(bad){$('#metric-bad').textContent=bad;$('#metric-bad').hidden=false;return}

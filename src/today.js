@@ -4,7 +4,7 @@ import{addDays,dayOf,daysBetween,weekStart}from'./days.js'
 import{KINDS,POSITION_WORK,armFeel,easierThan,kindOf,overLimit,planDay,positionSkills}from'./planner.js'
 import{METRICS}from'./records.js'
 import{NAME}from'./store.js'
-import{button,comingSoon,esc,icon,note,sheet,shortDay}from'./ui.js'
+import{button,comingSoon,esc,icon,note,sheet,shortDay,tabs,topBar}from'./ui.js'
 import{current,feelButtons,setsText}from'./workout.js'
 
 const SKILLS=[['warmup','Warm-up','sun'],['throwing','Throwing','ball'],['speed','Speed & agility','bolt'],['strength','Strength','lift'],['hitting','Hitting','bat'],['pitching','Pitching','ball'],['catching','Catching','mitt'],['firstbase','First base','diamond'],['infield','Infield','diamond'],['outfield','Outfield','mitt'],['recovery','Recovery','moon']]
@@ -57,7 +57,7 @@ export function todayPage(s,backup){
     :`<div><p class="soft">${esc(first.why||'Suggested')}</p><h1>${first.light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p></div>${art(r.skill,r.id)}${r.choice?button('swapDay',r.skill,'Choose a workout',{cls:'go'})
       :`${button('start',id(first),'Start workout',{cls:'go'})}<div class="two">${button('look',id(first),'See what’s in it',{cls:'plain'})}${!r.mine&&!r.event&&versions(s,r.skill).length>1?button('swapDay',r.skill,'Swap',{cls:'plain'}):''}</div>`}`
   return{
-    head:`<div class="top"><span class="soft">${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</span><button type="button" class="me" popovertarget="menu" aria-label="Your menu">${icon('user')}</button></div><div id="menu" popover>${button('go','profile','Profile')}${button('go','metrics','Metrics')}${button('go','events','Events')}${button('go','settings','Settings')}${button('logOut','','Log out')}</div>`,
+    head:topBar(day),
     view:`${hurt?note(`You logged arm pain, so there’s no throwing. Tell your parents or coach.<br>${button('arm','good','It feels good now',{cls:'alt'})}`,true):askArm(s,day)?`<div class="note"><b>How does your arm feel?</b><br>You threw hard recently, and soreness can show up late.${feelButtons('arm')}</div>`:''}
     <section class="hero">${hero}</section>
     ${then.length?`<p class="soft then">Still to do today: ${esc(new Intl.ListFormat('en').format(then))}</p>`:''}
@@ -65,7 +65,7 @@ export function todayPage(s,backup){
     <h2>Or pick one</h2><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionSkills(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>skillOf(d)===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
     ${weekPanel(s,day)}
     <p class="soft small" style="margin-top:26px">Prototype. ${esc(backup)}</p>`,
-    foot:`${button('go','week','Week',{cls:'alt'})}${button('go','drills','Drills',{cls:'alt'})}`
+    foot:tabs('today')
   }
 }
 

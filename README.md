@@ -15,7 +15,7 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/setup.js` | the setup questions, and the profile page that changes them later |
 | `src/pick.js` | what's in each workout, turned on or off |
 | `src/week.js` | the week he trains by, as a grid he can change |
-| `src/metrics.js` | test numbers and how they've changed |
+| `src/metrics.js` | the progress page: test numbers, lifts, and the log |
 | `src/events.js` | showcases, tryouts and games |
 | `src/settings.js` | connecting the device to the GitHub repo, as a new athlete or an existing one, and logging out |
 | `src/today.js` | the front page, and swapping today's workout |

@@ -208,3 +208,21 @@ routine hitting-2
 routine hitting-3
 routine hitting-4
 routine hitting-own
+acceleration-sprint-15-20-yd
+flying-10s
+shuffle-to-crossover-sprint
+reactive-first-step
+reactive-change-of-direction
+one-in
+two-in
+lateral-two-in
+in-in-out-out
+lateral-in-in-out-out
+single-leg-hops-ladder
+high-knees
+leg-swings
+hip-openers
+lateral-band-walks
+routine speed-1
+routine speed-2
+routine speed-own

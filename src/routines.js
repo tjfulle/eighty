@@ -23,7 +23,10 @@ const s30=names=>names.split('|').map(n=>one(n,'30 s',{secs:30}))
 const on=(days,item)=>({...item,days})
 const REST={dose:{rest:150}},FAST={note:'Light ball. Throw every rep as fast as you can.'}
 
-const ladder=every('Ladder','Ickey shuffle|Lateral shuffle|1-in, 2-out|Crossover steps','3 min',{secs:180},{note:'Two or three patterns. Quick and tall. This is a warm-up.',optional:true})
+const loosen=each('Warm-up','Leg swings~10 / leg|Hip openers~5 / side|A-skips~2 passes|High knees~2 passes|Lateral band walks~10 / side')
+const steps=names=>({...each('Ladder',names.split('|').map(n=>n+'~2 passes').join('|')),note:'Quick, light feet. This is footwork, not speed work.'})
+// Sprints and jumps: a box to tap for each rep or set, and a rest after it.
+const reps=(n,names,text,sets,rest,note)=>one(names,text,{sets,rest},{n,...(note&&{note})})
 const spot=one('Hit your spot','10 swings',{},{note:'Pick a spot on the net. Count the hard ones that hit it. Beat last time.'})
 const challenge=one('Challenge round','5 swings',{},{note:'Count hard line drives. Beat last time.'})
 const activation=one('Swing activation','30 s each, no swings',{secs:30,rounds:['See saw','Half turn','Full turn']})
@@ -55,17 +58,26 @@ const list=[
   {id:'full-throw',from:'throwing',day:2,arm:2,list:true,n:'Throwing: velocity',skill:'throwing',min:30,focus:'Fewer throws, full effort',items:[]},
   {id:'easy-throw',from:'throwing',day:3,list:true,n:'Throwing: recovery',skill:'throwing',min:20,focus:'Light throws and clean footwork',items:[]},
   {id:'throwing-own',own:true,solo:true,list:true,n:'My throwing day',skill:'throwing',focus:'The one you built',items:[]},
-  {id:'speed-a',n:'Speed A',skill:'speed',min:35,focus:'First step and steals',items:[ladder,
-    one('Broad jump','4 × 3',{sets:4},{note:'Stick the landing. Measure your best one.'}),one('Box jump','3 × 4',{sets:3},{note:'Step down, don’t jump down. No box? Do squat jumps.'}),one('Lateral bounds','3 × 6 / side',{sets:3},{note:'Stick each landing.'}),
-    one('10 yd starts','4 reps',{sets:4},{note:'Go when you’re ready. Full speed.'}),one('Steal starts, 30 yd','4 reps',{sets:4},{note:'From your lead. Go when you’re ready.'}),
-    one('5-10-5','4 reps',{sets:4},{note:'Start at the middle cone: 5 yards, 10 back, 5 through. Two each way. Film it from the middle cone and time your best.',optional:true})]},
-  {id:'speed-b',n:'Speed B',skill:'speed',min:35,focus:'Top speed and bases',items:[ladder,
-    one('Pogos','3 × 15',{sets:3},{note:'Stiff ankles, quick off the ground.'}),one('Single-leg hops','3 × 4 / side',{sets:3}),one('30 yd fly','4 reps',{sets:4},{note:'20 build, 10 fast.'}),
-    one('Home to first','3 reps',{sets:3},{note:'Run through the bag.'}),one('First to third','2 reps',{sets:2},{note:'Round second hard. Set cones for the curve if you’re not on a field.'}),
-    one('Timed 60','1 rep',{},{note:'Every other week, when someone can time it.',optional:true})]},
-  {id:'agility',n:'Agility',skill:'agility',min:15,focus:'Cuts and quick feet',items:[ladder,
-    one('Figure 8','4 reps',{sets:4},{note:'Two cones, 10 feet apart. Tight turns, both ways.'}),one('Stop and go','4 reps',{sets:4},{note:'Sprint 10 yards, stop in two steps, go again.'}),
-    one('Ball reaction','2 × 6',{sets:2},{note:'Tennis ball off a wall, underhand, and beat the second bounce. With a partner, they drop it.',optional:true})]},
+  {id:'speed-1',n:'Speed A',skill:'speed',min:45,focus:'Acceleration and top speed',items:[loosen,
+    steps('One-in|Two-in|Lateral two-in|In-in-out-out'),
+    reps('Jump','Broad jump|Box jump','3 × 3',3,60),
+    reps('Acceleration','Acceleration sprint, 15–20 yd|Steal starts, 30 yd|10 yd starts','6 reps',6,75,'Do the last two from your steal lead. Stop if you’re slowing down.'),
+    reps('Top speed','Flying 10s|30 yd fly|First to third','3 reps',3,90),
+    reps('Agility','Shuffle to crossover sprint|Figure 8|Stop and go','3 × 2',3,90),
+    reps('React','Reactive first step|Ball reaction','4 reps',4,105),
+    {...one('Timed 60','1 rep'),off:true}]},
+  {id:'speed-2',n:'Speed B',skill:'speed',min:45,focus:'Agility and change of direction',items:[loosen,
+    steps('Ickey shuffle|Lateral in-in-out-out|Crossover steps|Single-leg hops, ladder'),
+    reps('Jump','Lateral bounds|Single-leg hops','3 × 4 / side',3,60),
+    reps('Change of direction','5-10-5|Stop and go','4 reps',4,105,'Sink into the stop, then drive out of it.'),
+    reps('React','Reactive change of direction|Ball reaction','6 reps',6,105),
+    reps('Acceleration','Acceleration sprint, 15–20 yd|Home to first|Steal starts, 30 yd','4 reps',4,75,'Do the last two out of your swing, home to first. Stop if you’re slowing down.'),
+    reps('Agility','Shuffle to crossover sprint|Figure 8','3 × 2',3,90)]},
+  {id:'speed-own',own:true,solo:true,n:'My speed day',skill:'speed',focus:'The one you built',items:[]},
+  // Replaced by the two above. Their drills still get their amounts from here.
+  {id:'speed-a',hidden:true,n:'Speed A',skill:'speed',items:[one('Broad jump','4 × 3',{sets:4}),one('Box jump','3 × 4',{sets:3}),one('Lateral bounds','3 × 6 / side',{sets:3}),one('10 yd starts','4 reps',{sets:4}),one('Steal starts, 30 yd','4 reps',{sets:4}),one('5-10-5','4 reps',{sets:4})]},
+  {id:'speed-b',hidden:true,n:'Speed B',skill:'speed',items:[one('Pogos','3 × 15',{sets:3}),one('Single-leg hops','3 × 4 / side',{sets:3}),one('30 yd fly','4 reps',{sets:4}),one('Home to first','3 reps',{sets:3}),one('First to third','2 reps',{sets:2}),one('Timed 60','1 rep')]},
+  {id:'agility',hidden:true,n:'Agility',skill:'agility',items:[steps('Ickey shuffle|Lateral shuffle|1-in, 2-out|Crossover steps'),one('Figure 8','4 reps',{sets:4}),one('Stop and go','4 reps',{sets:4}),one('Ball reaction','2 × 6',{sets:2})]},
   {id:'strength-a',n:'Strength A',skill:'strength',min:60,focus:'Squat, press, row',items:[
     each('Mobility','World’s greatest stretch~5 / side|Knee-to-wall ankle rocks~8 / side|90/90 hip switches~× 8|Open books~6 / side'),
     lifts('Rotational throw','Scoop toss|Rotational slam|Shot put throw','3 × 5 / side',3,undefined,undefined,FAST),

@@ -170,7 +170,7 @@ export const hasKind=(day,kind,routines)=>day.some(e=>kindOf(e,routines)===kind)
 export function toggleKind(week,i,kind,{routines},id){
   const used=id=>week.flat().filter(e=>(e.routine||e.skill)===id).length,least=(...ids)=>ids.sort((a,b)=>used(a)-used(b))[0]
   const entries=id?[{routine:id}]:hasKind(week[i],kind,routines)?[]:{
-    speed:()=>[{routine:least('speed-a','speed-b')},{routine:'agility'}],
+    speed:()=>[{routine:least('speed-1','speed-2')}],
     strength:()=>[{routine:least('strength-a','strength-b')}]
   }[kind]?.()||[{skill:kind}]
   const place=e=>(KINDS.indexOf(kindOf(e,routines))+1)||KINDS.length+1

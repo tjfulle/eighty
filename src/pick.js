@@ -16,14 +16,16 @@ export function openPicks(from,kind,own){
 }
 // His own can stay empty.
 const empty=()=>list.find(r=>!picks[r.id].length&&!added[r.id].length&&!r.own)
+// Speed days have the agility drills too.
+const skillOf=q=>q.skill==='agility'?'speed':q.skill
 /** Drills of the same skill that this workout doesn't have yet. */
-const addable=()=>{const has=[...ROUTINES[id].items.flatMap(i=>i.drills),...added[id]];return Object.values(state.drills).filter(d=>d.skill===ROUTINES[id].skill&&!d.hidden&&!has.includes(d.id))}
+const addable=()=>{const has=[...ROUTINES[id].items.flatMap(i=>i.drills),...added[id]];return Object.values(state.drills).filter(d=>skillOf(d)===ROUTINES[id].skill&&!d.hidden&&!has.includes(d.id))}
 
 /** Every drill he can build with, under the headings the shipped workouts of that skill use. */
 function groups(){
   const out={},seen=new Set(),put=(n,ids)=>{for(const d of ids)if(!seen.has(d)){seen.add(d);(out[n]??=[]).push(d)}},{skill}=ROUTINES[id]
-  for(const r of Object.values(ROUTINES))if(r.skill===skill)for(const i of r.items)put(i.n||'Drills',i.drills)
-  put('More',Object.values(state.drills).filter(d=>d.skill===skill&&!d.hidden).map(d=>d.id))
+  for(const r of Object.values(ROUTINES))if(skillOf(r)===skill)for(const i of r.items)put(i.n||'Drills',i.drills)
+  put('More',Object.values(state.drills).filter(d=>skillOf(d)===skill&&!d.hidden).map(d=>d.id))
   return Object.entries(out)
 }
 const ownRow=d=>{const at=added[id].indexOf(d),{text}=addedItem(state.drills[d]);return button('pickAdded',d,`<i>${at<0?'':at+1}</i><span>${esc(state.drills[d].n)}${text?`<small>${esc(text)}</small>`:''}</span>`,{on:at>=0,cls:'pick'})}

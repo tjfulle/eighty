@@ -68,15 +68,15 @@ const readItem=(item,i)=>{
   return`<div>${item.use==='all'?`<h3 class="group" style="margin-bottom:8px">${esc(item.n)}</h3>`:''}<ul class="read">${item.use==='all'?item.drills.map(id=>row(drillOf(id).n,item.amounts?.[id])).join(''):row(chosen(i).n,item.text)}</ul>${item.note?`<p class="why" style="margin-top:6px">${esc(item.note)}</p>`:''}${item.drills.filter(id=>drillOf(id).log).map(id=>measure(i,id)).join('')}</div>`
 }
 function card(item,i){
-  const d=w.did[i],kind=kindOf(item),drill=chosen(i),now=i===w.at,done=!nextUp(i),single=item.use==='one',name=single&&(kind==='lift'||!item.n)?drill.n:item.n
-  let body=item.note||drill.note?`<p class="why">${esc([item.note,drill.note].filter(Boolean).join(' '))}</p>`:''
+  const d=w.did[i],kind=kindOf(item),drill=chosen(i),now=i===w.at,done=!nextUp(i),single=item.use==='one',name=single?drill.n:item.n
+  let body=item.note||drill.note?`<p class="why">${esc([drill.note,item.note].filter(Boolean).join(' '))}</p>`:''
   if(kind==='lift')body+=liftRows(item,i)
   if(kind!=='lift'&&item.dose?.secs)body+=`<div class="timer" id="timer-${i}"><p class="lab"></p><output>${mmss(item.dose.secs)}</output><i></i></div>`
   if(kind==='taps')body+=`<div class="boxes">${Array.from({length:planned(item)},(_,n)=>button('tap',i+':'+n,n+1,{on:!!d.taps?.[n],aria:`${n+1} of ${planned(item)}`})).join('')}</div>`
   if(kind==='list')body+=item.drills.map(id=>`<div class="checkrow">${button('tick',i+':'+id,`<span class="tick ${d.ticked?.[id]?'on':''}" aria-hidden="true">${d.ticked?.[id]?'✓':''}</span><span class="n">${esc(drillOf(id).n)}${item.amounts?.[id]?`<small>${esc(item.amounts[id])}</small>`:''}</span>`,{on:!!d.ticked?.[id],cls:'check'}).replace('check on','check')}${video(drillOf(id))}</div>`).join('')
   body+=(single?[drill.id]:item.drills).filter(id=>['count','number'].includes(drillOf(id).log)).map(id=>measure(i,id)).join('')
   const tools=[...(kind==='lift'?[['addSet','Add set'],['addWarm','Warm-up']]:[]),...(single&&item.drills.length>1?[['swap','Swap']]:[])]
-  return`<section class="card ${now?'now':''} ${done?'finished':''}" id="item-${i}"><div class="cardhead">${button('open-item',i,`<h2>${esc(name)}</h2><small>${single&&item.n&&kind==='lift'?esc(item.n)+', ':''}${esc(item.text||'')}</small>`)}${single?video(drill,kind==='lift'):''}${done?`<i class="did">${icon('check')}</i>`:''}</div>${body}${now&&tools.length?`<div class="tools">${tools.map(([a,l])=>button(a,i,l)).join('')}</div>`:''}</section>`
+  return`<section class="card ${now?'now':''} ${done?'finished':''}" id="item-${i}"><div class="cardhead">${button('open-item',i,`<h2>${esc(name)}</h2><small>${single&&item.n?esc(item.n)+', ':''}${esc(item.text||'')}</small>`)}${single?video(drill,kind==='lift'):''}${done?`<i class="did">${icon('check')}</i>`:''}</div>${body}${now&&tools.length?`<div class="tools">${tools.map(([a,l])=>button(a,i,l)).join('')}</div>`:''}</section>`
 }
 const video=(drill,search)=>{const url=drill.video||search&&'https://www.youtube.com/results?search_query='+encodeURIComponent('how to '+drill.n+' exercise');return url?`<a class="video" href="${esc(url)}" target="_blank" rel="noopener">${drill.video?'Video':'Find a video'}</a>`:''}
 function measure(i,id){
@@ -98,9 +98,10 @@ function liftRows(item,i){
 const WARM=[.5,.7,.85]
 
 // ---------- Timers ----------
-const REST=150,READY=5
+const READY=5
 const mmss=s=>s>=60?clock(s):String(s)
 const run=(phase,s)=>Object.assign(timer,{phase,left:s,end:Date.now()+s*1000,run:true})
+const rest=i=>{const len=w.items[i].dose.rest;if(len){timer={rest:true,rounds:[''],n:0,len};run('work',len)}}
 function paint(){
   if(!timer)return
   const box=timer.rest?$('#rest'):$('#timer-'+timer.i)
@@ -119,7 +120,7 @@ setInterval(()=>{
     else{
       beep(660,900);navigator.vibrate?.([200,100,200])
       if(timer.n<timer.rounds.length-1){timer.n++;run('ready',READY)}
-      else{const{rest,i}=timer;timer=null;if(!rest){w.did[i].timed=true;if(kindOf(w.items[i])!=='list')w.did[i].done=true};rest?redraw():moveOn()}
+      else{const{rest:rested,i}=timer;timer=null;if(!rested){w.did[i].timed=true;if(kindOf(w.items[i])!=='list')w.did[i].done=true};rested?redraw():moveOn()}
     }
   }
   paint()
@@ -173,14 +174,14 @@ export function workoutActions({redraw:draw,save,leave,keepUsual}){
     'open-item':v=>{w.at=+v;change()},
     pause:()=>{if(w.since){w.spent=spent();w.since=null;w.paused=true}else{w.since=Date.now();w.paused=false}change()},
     nextItem:()=>{w.did[w.at].done=true;if(timer&&!timer.rest)timer=null;moveOn()},
-    tap:v=>{const[i,n]=pair(v),t=w.did[i].taps??=[];t[n]=!t[n];w.at=i;moveOn()},
+    tap:v=>{const[i,n]=pair(v),t=w.did[i].taps??=[];t[n]=!t[n];w.at=i;if(t[n])rest(i);moveOn()},
     tick:v=>{const i=+v.slice(0,v.indexOf(':')),id=v.slice(v.indexOf(':')+1),t=w.did[i].ticked??={};t[id]?delete t[id]:t[id]=true;w.at=i;change()},
     count:v=>{const[i,id,by]=v.split(':'),c=w.did[i].count??={};c[id]=Math.min(drillOf(id).max,Math.max(0,(c[id]??0)+ +by));change()},
     log:v=>{
       const[i,n]=pair(v),q=w.did[i].sets[n]
       if(!q.done&&!q.r){$(`[data-set="${i}:${n}:r"]`)?.focus();return}
       q.done=!q.done;w.at=i
-      if(q.done&&!q.warm&&w.items[i].dose.rest){timer={rest:true,rounds:[''],n:0,len:w.items[i].dose.rest||REST};run('work',timer.len)}
+      if(q.done&&!q.warm)rest(i)
       moveOn()
     },
     warm:v=>{
@@ -191,7 +192,7 @@ export function workoutActions({redraw:draw,save,leave,keepUsual}){
     },
     addSet:v=>{const{w:lb,r}=w.did[v].sets.at(-1);w.did[v].sets.push({w:lb,r});change()},
     addWarm:v=>{const s=w.did[v].sets,warm=s.filter(q=>q.warm),top=s.find(q=>!q.warm)?.w;s.splice(warm.length,0,{w:top?Math.round(top*WARM[Math.min(warm.length,2)]/5)*5:null,r:w.items[v].dose.lo||1,warm:true});change()},
-    swap:v=>sheet(`<h1>${esc(w.items[v].n||'Swap')}</h1><div class="big" style="margin-top:14px">${w.items[v].drills.filter(id=>!drillOf(id).hidden).map(id=>{const last=lastSets(state.sessions,id);return button('swapTo',v+':'+id,`${esc(drillOf(id).n)}<small>${last?'Last time '+esc(setsText(last.sets)):'Not done yet'}</small>`,{on:id===w.did[v].drill})}).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`),
+    swap:v=>sheet(`<h1>${esc(w.items[v].n||'Swap')}</h1><div class="big" style="margin-top:14px">${w.items[v].drills.filter(id=>!drillOf(id).hidden).map(id=>{const last=lastSets(state.sessions,id),lift=drillOf(id).log==='weight';return button('swapTo',v+':'+id,`${esc(drillOf(id).n)}${lift?`<small>${last?'Last time '+esc(setsText(last.sets)):'Not done yet'}</small>`:''}`,{on:id===w.did[v].drill})}).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`),
     swapTo:v=>{const i=+v.slice(0,v.indexOf(':')),id=v.slice(v.indexOf(':')+1);if(id!==w.did[i].drill){w.did[i]={drill:id,swapped:true};if(kindOf(w.items[i])==='lift')planLift(i)}w.at=i;closeSheet();change()},
     usual:v=>{delete w.did[v].swapped;const item=w.items[v],{drill}=w.did[v];keepUsual(w.routine,item,drill);item.drills=[drill,...item.drills.filter(d=>d!==drill)];change()},
     timer:v=>{

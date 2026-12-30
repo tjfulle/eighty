@@ -11,17 +11,20 @@ const lift=(own,list)=>group({skill:'strength',log:'weight',...own},list)
 const count=(label,max)=>({log:'count',label,max}),number=metric=>({log:'number',metric})
 
 const all=[
-  ...group({skill:'warmup'},['Jog, arm circles forward and back','Jumping jacks','High knees, butt kicks, carioca','Inchworm push-ups','World’s greatest stretch','Reverse lunge with rotation','Lateral lunge','90/90 hip switches','Open books','Knee-to-wall ankle rocks','Glute bridge','Side plank','Scap push-ups','Pogo hops','A-skips','Lateral bounds, stick landing','Shuffle 3-5-7 to sprint','Crossover step, 10 yd sprint','Build-ups 70, 80, 90%']),
+  ...group({skill:'warmup'},['Jog, arm circles forward and back','Jumping jacks','High knees, butt kicks, carioca','Inchworm push-ups','World’s greatest stretch','Reverse lunge with rotation','Lateral lunge','90/90 hip switches','Open books','Knee-to-wall ankle rocks','Glute bridge','Side plank','Scap push-ups','Pogo hops','A-skips','High knees','Leg swings','Hip openers','Lateral band walks','Lateral bounds, stick landing','Shuffle 3-5-7 to sprint','Crossover step, 10 yd sprint','Build-ups 70, 80, 90%']),
   ...group({skill:'armcare'},['Pull-aparts','Rows','External rotation at side','External rotation at 90°','D1 diagonal pattern','D2 diagonal pattern','Serratus wall slides']),
 
   ...group({skill:'throwing',arm:1},['Wrist flips','Kneeling figure 8','Kneeling power position','Standing figure 8','Standing power position','Tempo arm swings','Easy throws into a net']),
   ...group({skill:'throwing',arm:1,partner:true},['Easy catch','Boxers','Jump backs','180s','Throw on run',
     ['Long toss progression',{arm:1.5}],['On top from 70′',{arm:2}],['Quick feet, quick release',{arm:2,...count('Throws in 20 s',99)}],'Ground ball','Fly ball']),
 
-  ...group({skill:'speed',legs:2},['Box jump','Lateral bounds','10 yd starts','Steal starts, 30 yd','Pogos','Single-leg hops','30 yd fly','Home to first','First to third',
-    ['Broad jump',number('broad')],['5-10-5',number('shuttle')],['Timed 60',{partner:true,...number('sixty')}]]),
-  ...group({skill:'agility',legs:1},['Figure 8','Stop and go',['Called cones',{hidden:true}],'Ball reaction']),
-  ...group({skill:'agility',legs:1},['Ickey shuffle','Lateral shuffle','1-in, 2-out','Crossover steps']),
+  ...group({skill:'speed',legs:2},[['Box jump',{note:'Step down, don’t jump down. No box? Do squat jumps.'}],['Lateral bounds',{note:'Stick each landing.'}],['Pogos',{note:'Stiff ankles, quick off the ground.'}],'Single-leg hops',['Broad jump',{note:'Stick the landing. Measure your best one.',...number('broad')}],
+    ['Acceleration sprint, 15–20 yd',{note:'Standing or staggered start. Everything you’ve got from the first step.'}],['10 yd starts',{note:'Go when you’re ready.'}],['Steal starts, 30 yd',{note:'From your lead. Go when you’re ready.'}],['Home to first',{note:'Run through the bag.'}],
+    ['Flying 10s',{note:'Build up for 10–15 yards, then sprint the last 10.'}],['30 yd fly',{note:'20 build, 10 fast.'}],['First to third',{note:'Round second hard. Set cones for the curve if you’re not on a field.'}],
+    ['5-10-5',{note:'Start at the middle cone: 5 yards, 10 back, 5 through. Switch the way you start. Film it from the middle cone and time your best.',...number('shuttle')}],['Timed 60',{note:'Every other week, when someone can time it.',partner:true,...number('sixty')}]]),
+  ...group({skill:'agility',legs:1},[['Shuffle to crossover sprint',{note:'Shuffle 5 yards, cross over and sprint 10. Go once each way per set.'}],['Figure 8',{note:'Two cones, 10 feet apart. Tight turns, both ways.'}],['Stop and go',{note:'Sprint 10 yards, stop in two steps, go again.'}],['Called cones',{hidden:true}],
+    ['Reactive first step',{partner:true,note:'A partner points or calls a side. Go 5–10 yards. On your own? Swap to ball reaction.'}],['Reactive change of direction',{partner:true,note:'Shuffle until a partner points or calls a side, then cut and go 5–10 yards. On your own? Swap to ball reaction.'}],['Ball reaction',{note:'Tennis ball off a wall, underhand, and beat the second bounce. With a partner, they drop it.'}]]),
+  ...group({skill:'agility',legs:1},['Ickey shuffle','Lateral shuffle','1-in, 2-out','Crossover steps','One-in','Two-in','Lateral two-in','In-in-out-out','Lateral in-in-out-out','Single-leg hops, ladder']),
 
   ...lift({legs:2},['Back squat','Front squat','Goblet squat','Trap bar squat','Trap bar deadlift','RDL','DB RDL','Hip thrust','Single-leg RDL','Split squat','Bulgarian split squat','Step-up','Reverse lunge']),
   ...lift({legs:1},['Nordic curl','Slider leg curl','Machine leg curl','Standing calf raise','Single-leg calf raise','Seated calf raise']),

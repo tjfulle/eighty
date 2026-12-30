@@ -18,7 +18,7 @@ test('an item with a choice has a name to show',()=>{for(const r of all)for(cons
 test('arm and leg loads',()=>{
   const at=(k,n)=>Object.values(readAll({}).routines).filter(r=>load(r,DRILLS)[k]===n).map(r=>r.id).sort()
   assert.deepEqual(at('arm',2),['catching-b','full-throw','infield-b','throwing'])
-  assert.deepEqual(at('legs',2),['speed-a','speed-b','strength-a','strength-b'])
+  assert.deepEqual(at('legs',2),['speed-1','speed-2','speed-a','speed-b','strength-a','strength-b'])
 })
 
 const withPicks=(id,change)=>readAll({['r-'+id]:{id,on:change(picksOf(ROUTINES[id]))}}).routines[id].items
@@ -28,8 +28,8 @@ test('turning things on and off',()=>{
   const squats=on=>withPicks('strength-a',()=>on).filter(i=>i.n==='Squat').map(i=>i.drills)
   assert.deepEqual(squats(['Squat/front-squat']),[['front-squat','back-squat','goblet-squat','trap-bar-squat']])
   assert.deepEqual(squats(['Squat/back-squat','Squat/front-squat']),[['back-squat','goblet-squat','trap-bar-squat'],['front-squat','goblet-squat','trap-bar-squat']])
-  assert.deepEqual(squats([]),[]);assert.deepEqual(withPicks('speed-a',on=>on.filter(k=>k!=='Ladder/ickey-shuffle'))[0].drills,['lateral-shuffle','1-in-2-out','crossover-steps'])
-  assert.deepEqual(withPicks('speed-a',()=>['gone/old-drill','broad-jump/broad-jump']).map(i=>i.drills[0]),['broad-jump'])
+  assert.deepEqual(squats([]),[]);assert.deepEqual(withPicks('speed-1',on=>on.filter(k=>k!=='Ladder/one-in'))[1].drills,['two-in','lateral-two-in','in-in-out-out'])
+  assert.deepEqual(withPicks('speed-1',()=>['gone/old-drill','Jump/broad-jump']).map(i=>i.drills[0]),['broad-jump'])
 })
 test('a usual lift saved the old way is still the one that’s on',()=>{
   const items=structuredClone(ROUTINES['strength-a'].items);items.find(i=>i.n==='Squat').drills=['front-squat','back-squat','goblet-squat','trap-bar-squat']

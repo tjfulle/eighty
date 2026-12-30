@@ -5,7 +5,7 @@ import{METRICS}from'./records.js'
 import{button,comingSoon,esc,icon,note,sheet,shortDay}from'./ui.js'
 import{current,feelButtons,setsText}from'./workout.js'
 
-const SKILLS=[['warmup','Warm-up','sun'],['throwing','Throwing','ball'],['speed','Speed','bolt'],['agility','Agility','cone'],['strength','Strength','lift'],['hitting','Hitting','bat'],['pitching','Pitching','ball'],['catching','Catching','mitt'],['firstbase','First base','diamond'],['infield','Infield','diamond'],['outfield','Outfield','mitt'],['recovery','Recovery','moon']]
+const SKILLS=[['warmup','Warm-up','sun'],['throwing','Throwing','ball'],['speed','Speed & agility','bolt'],['strength','Strength','lift'],['hitting','Hitting','bat'],['pitching','Pitching','ball'],['catching','Catching','mitt'],['firstbase','First base','diamond'],['infield','Infield','diamond'],['outfield','Outfield','mitt'],['recovery','Recovery','moon']]
 // Soreness often shows up the next day, so ask once in the two days after hard throwing.
 function askArm({sessions,checks},day){
   const hard=sessions.filter(s=>s.arm===2&&s.day<day).at(-1)

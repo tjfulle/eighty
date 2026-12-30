@@ -1,0 +1,24 @@
+# Eighty
+
+Baseball training for one athlete. Working name. This is the part under the screens: there is no interface yet.
+
+| File | What it does |
+|---|---|
+| `src/drills.js` | the shipped drill library |
+| `src/routines.js` | the shipped routines, and what a routine asks of the arm, legs and gear |
+| `src/records.js` | every kind of record that is stored, and what makes one valid |
+| `src/store.js` | keeps records on the device and syncs them to the athlete's private GitHub repo |
+| `src/planner.js` | picks a day's workouts, and designs a week from the setup answers |
+| `src/history.js` | bests, next weights and trends, worked out from sessions |
+| `src/days.js` | dates |
+
+`npm test` runs everything. No build step and no dependencies.
+
+## Rules to keep
+
+- A session is a copy of what was done. Changing a routine never changes the past.
+- Drill and routine ids are never changed or reused. `test/ids.txt` holds them all.
+- Drills and routines are hidden, not deleted.
+- Only store what can't be worked out from something else.
+- The arm rules run last in `planDay`, so nothing can bring back a hard throw.
+- When the shape of the records changes, raise `VERSION`. An older app then refuses to write to the file.

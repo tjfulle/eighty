@@ -1,0 +1,192 @@
+jog-arm-circles-forward-and-back
+jumping-jacks
+high-knees-butt-kicks-carioca
+inchworm-push-ups
+world-s-greatest-stretch
+reverse-lunge-with-rotation
+lateral-lunge
+90-90-hip-switches
+open-books
+knee-to-wall-ankle-rocks
+glute-bridge
+side-plank
+scap-push-ups
+pogo-hops
+a-skips
+lateral-bounds-stick-landing
+shuffle-3-5-7-to-sprint
+crossover-step-10-yd-sprint
+build-ups-70-80-90
+pull-aparts
+rows
+external-rotation-at-side
+external-rotation-at-90
+d1-diagonal-pattern
+d2-diagonal-pattern
+serratus-wall-slides
+wrist-flips
+kneeling-figure-8
+kneeling-power-position
+standing-figure-8
+standing-power-position
+tempo-arm-swings
+easy-throws-into-a-net
+easy-catch
+boxers
+jump-backs
+180s
+throw-on-run
+long-toss-progression
+on-top-from-70
+quick-feet-quick-release
+ground-ball
+fly-ball
+box-jump
+lateral-bounds
+10-yd-starts
+steal-starts-30-yd
+pogos
+single-leg-hops
+30-yd-fly
+home-to-first
+first-to-third
+broad-jump
+5-10-5
+timed-60
+figure-8
+stop-and-go
+called-cones
+ball-reaction
+ickey-shuffle
+lateral-shuffle
+1-in-2-out
+crossover-steps
+back-squat
+front-squat
+goblet-squat
+trap-bar-squat
+trap-bar-deadlift
+rdl
+db-rdl
+hip-thrust
+single-leg-rdl
+split-squat
+bulgarian-split-squat
+step-up
+reverse-lunge
+nordic-curl
+slider-leg-curl
+machine-leg-curl
+standing-calf-raise
+single-leg-calf-raise
+seated-calf-raise
+barbell-bench
+db-bench
+incline-db-bench
+machine-press
+push-up
+barbell-row
+db-row
+cable-row
+chest-supported-row
+inverted-row
+pull-up
+chin-up
+lat-pulldown
+landmine-press
+db-overhead-press
+machine-overhead-press
+pallof-press
+half-kneeling-pallof-press
+bear-hold-shoulder-tap
+farmer-carry
+suitcase-carry
+scoop-toss
+shot-put-throw
+swing-activation
+body-moves
+swing-away
+bat-path-drill
+get-on-plane
+knob-to-knee
+flamingo
+hit-pause-drill
+separation-drill
+crossover-drill
+rock-the-baby
+paint-stick-drill
+kabooom
+tee-warm-up
+inside-middle-away
+high-and-low
+hit-your-spot
+soft-toss
+bounced-ball
+changeup-drill
+overhand-toss
+mixed-toss
+situational-hitting
+challenge-round
+slow-feeder
+fast-feeder
+glove-straight-on
+glove-inside-and-outside
+glove-high-and-low
+receiving-on-the-move
+straight-on-blocks
+lateral-blocks
+block-and-recover
+bunt-coverage
+dropped-third-strike
+wild-pitch-or-passed-ball
+foul-pop-ups
+catcher-chaos
+throws-to-second
+barehand-short-hops
+blocking-footwork
+glove-to-hand-transfers
+quick-feet-no-ball
+throwing-footwork-no-ball
+wall-receiving
+fielding-position-l-r
+backhand-shuffle-left
+forehand-shuffle-right
+ready-position-to-sprint
+lateral-hand-in-glove
+lateral-to-scap-squeeze
+lateral-to-throw
+slow-roller-footwork-no-throw
+wall-ball
+funneling
+short-hop-straight-on
+short-hop-backhand
+short-hop-glove-side
+choose-your-hop
+fungos
+throws-to-first-game-speed
+hip-flexor-stretch
+90-90-hold
+deep-squat-hold-heels-down
+cross-body-shoulder-stretch
+easy-walk
+routine warmup
+routine easy-throw
+routine full-throw
+routine speed-a
+routine speed-b
+routine agility
+routine strength-a
+routine strength-b
+routine quick-tee
+routine hitting-a
+routine hitting-b
+routine hitting-c
+routine hitting-d
+routine catching-a
+routine catching-b
+routine catching-solo
+routine infield-a
+routine infield-b
+routine infield-solo
+routine tune-up
+routine recovery

@@ -1,0 +1,20 @@
+// Everything the app shows about the past, worked out from sessions. Nothing here is stored.
+const STEP_UP=5
+const working=sets=>(sets||[]).filter(q=>q&&q!==true&&!q.warm)
+export const timesDone=(sessions,drill)=>sessions.flatMap(s=>s.did.filter(d=>d.drill===drill).map(d=>({day:s.day,...d})))
+export const lastSets=(sessions,drill)=>timesDone(sessions,drill).filter(d=>d.sets?.length).at(-1)
+/** Every working set reached the top of the range, so it's time to add weight. */
+export const readyForMore=(entry,dose)=>!!dose.hi&&working(entry?.sets).length>=dose.sets&&working(entry.sets).every(q=>q.r>=dose.hi)
+/** The sets to start from: last time's, or one step up. */
+export function nextSets(sessions,drill,dose){
+  const last=lastSets(sessions,drill),had=working(last?.sets),up=readyForMore(last,dose)
+  return[...(last?.sets||[]).filter(q=>q?.warm),...Array.from({length:dose.sets},(_,i)=>{
+    const q=had[i]||had.at(-1)
+    return{w:q?.w?q.w+(up?STEP_UP:0):null,r:!dose.lo?1:q&&!up?q.r:dose.lo}
+  })]
+}
+/** Test numbers from both places they come from: readings, and drills that measure them. */
+export function numbers({sessions,readings,drills},metric){
+  const own=sessions.flatMap(s=>s.did.filter(d=>d.num&&drills[d.drill]?.metric===metric).map(d=>({day:s.day,v:d.num,how:'practice'})))
+  return[...readings.filter(r=>r.metric===metric).map(({day,v,how,where})=>({day,v,how,where})),...own].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0)
+}

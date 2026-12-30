@@ -1,0 +1,67 @@
+import test from'node:test'
+import assert from'node:assert/strict'
+import{openStore}from'../src/store.js'
+
+const b64=t=>Buffer.from(t).toString('base64'),session=n=>({at:n,day:'2027-01-04',n:'Strength A',did:[{drill:'back-squat',sets:[{w:200+n,r:5}]}]})
+function device(limit=Infinity){const m=new Map();return{m,getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(v.length>limit)throw new Error('full');m.set(k,v)}}}
+function gitHub(start){
+  const repo={text:start?JSON.stringify(start):null,sha:start?'v0':undefined,writes:0,down:false,before:null}
+  const answer=(status,body)=>({ok:status<300,status,json:async()=>body})
+  repo.fetch=async(url,{method,body}={})=>{
+    if(repo.down)throw new Error('offline')
+    if(method==='PUT'){
+      await repo.before?.()
+      const q=JSON.parse(body);if(q.sha!==repo.sha)return answer(409)
+      repo.text=Buffer.from(q.content,'base64').toString();repo.sha='v'+ ++repo.writes;return answer(200,{content:{sha:repo.sha}})
+    }
+    return url.endsWith('/contents/')?answer(200,repo.text?[{name:'db.json',sha:repo.sha}]:[]):answer(200,{content:b64(repo.text)})
+  }
+  repo.data=()=>JSON.parse(repo.text)
+  return repo
+}
+const open=(repo,storage=device())=>openStore({storage,fetch:repo.fetch,newId:()=>'athlete-1'})
+
+test('two devices end up with the same records',async()=>{
+  const repo=gitHub(),phone=open(repo),laptop=open(repo)
+  phone.put('s-1',session(1));assert.equal(await phone.connect('t/log','k'),'')
+  assert.equal(await laptop.connect('t/log','k'),'');assert.deepEqual(laptop.records['s-1'],session(1))
+  laptop.put('s-2',session(2));phone.put('s-3',session(3));await laptop.syncNow();await phone.syncNow();await laptop.syncNow()
+  assert.deepEqual(phone.records,laptop.records);assert.equal(Object.keys(repo.data()).filter(k=>k[0]==='s').length,3)
+  phone.put('s-1',null);await phone.syncNow();await laptop.syncNow();assert.ok(!laptop.records['s-1'])
+})
+test('work done offline survives a restart and goes up later',async()=>{
+  const repo=gitHub(),disk=device();let phone=open(repo,disk);await phone.connect('t/log','k')
+  repo.down=true;phone.put('s-1',session(1));assert.match(await phone.syncNow(),/try again/)
+  phone=open(repo,disk);repo.down=false;assert.equal(await phone.syncNow(),'');assert.ok(repo.data()['s-1'])
+})
+test('someone else saving first is merged, not overwritten',async()=>{
+  const repo=gitHub(),a=open(repo),b=open(repo);a.put('s-1',session(1));await a.connect('t/log','k');await b.connect('t/log','k')
+  a.put('s-2',session(2));b.put('s-3',session(3))
+  repo.before=async()=>{repo.before=null;await b.syncNow()}
+  assert.equal(await a.syncNow(),'');assert.deepEqual(Object.keys(repo.data()).sort(),['meta','s-1','s-2','s-3'])
+})
+test('a change made while syncing isn’t lost',async()=>{
+  const repo=gitHub(),a=open(repo);a.put('s-1',session(1));await a.connect('t/log','k')
+  a.put('s-1',session(2));repo.before=()=>{repo.before=null;a.put('s-1',session(9))}
+  await a.syncNow();assert.deepEqual(a.records['s-1'],session(9));await a.syncNow();assert.deepEqual(repo.data()['s-1'],session(9))
+})
+test('refuses another app’s file, a newer file and another athlete’s, and changes none of them',async()=>{
+  for(const[start,why]of[[{'s-x':{ts:1,c:'speed',s:'A',data:{}}},/another app/],[{meta:{v:99,athlete:'athlete-1'},'s-1':{}},/newer version/],[{meta:{v:1,athlete:'someone'},'s-1':session(1)},/different athlete/]]){
+    const repo=gitHub(start),a=open(repo),was=repo.text;a.put('s-9',session(9))
+    assert.match(await a.connect('t/log','k'),why);assert.equal(repo.text,was);assert.equal(repo.writes,0);assert.deepEqual(Object.keys(a.records).sort(),['meta','s-9']);assert.ok(!a.sync.token)
+  }
+})
+test('records this version doesn’t know are carried along',async()=>{
+  const repo=gitHub({meta:{v:1,athlete:'athlete-1'},'z-future':{hello:1}}),a=open(repo);await a.connect('t/log','k');a.put('s-1',session(1));await a.syncNow()
+  assert.deepEqual(repo.data()['z-future'],{hello:1})
+})
+test('a full device says so and keeps the old record',()=>{
+  const a=openStore({storage:device(400),fetch:async()=>{},newId:()=>'g'});a.put('a-1',{at:1,day:'2027-01-04',v:'good'})
+  assert.throws(()=>a.put('s-1',{...session(1),cue:'x'.repeat(600)}),/out of storage/);assert.ok(!a.records['s-1'])
+})
+test('bad records are turned away',()=>{
+  const a=open(gitHub())
+  for(const[k,v]of[['s-1',{}],['m-1',{metric:'exit',v:500,day:'2027-01-01'}],['a-1',{at:1,day:'soon',v:'good'}],['d-back-squat',null],['profile',null],['limits',{hardPerWeek:5,baseDays:0}],['q-1',{}]])assert.throws(()=>a.put(k,v),undefined,k)
+  assert.deepEqual(a.records,{})
+})
+test('shares no storage names with other apps',()=>{const disk=device();disk.setItem('gt-db','{"mine":1}');open(gitHub(),disk).put('s-1',session(1));assert.equal(disk.m.get('gt-db'),'{"mine":1}');assert.ok([...disk.m.keys()].every(k=>k==='gt-db'||k.startsWith('eighty-')))})

@@ -34,10 +34,13 @@ const ICONS={
   user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
   check:'<path d="M5 12.5 10 17l9-10"/>',
   chart:'<path d="M4 17l5-6 4 3 7-8M15 6h5v5"/>',
+  play:'<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
   next:'<path d="M9 5l7 7-7 7"/>'
 }
 export const icon=n=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.check}</svg>`
 
+/** His picture, or an icon until there is one. */
+export const face=photo=>/^data:image\//.test(photo)?`<img class="face" src="${esc(photo)}" alt="">`:icon('user')
 /** The bar on top of the two main pages, and the tabs under them. */
-export const topBar=day=>`<div class="top"><span class="soft">${shortDay(day)}</span><nav>${button('go','week','Plan')}${button('go','drills','Drills')}<button type="button" class="me" popovertarget="menu" aria-label="Your menu">${icon('user')}</button></nav></div><div id="menu" popover>${button('go','profile','Profile')}${button('go','events','Events')}${button('go','settings','Settings')}${button('logOut','','Log out')}</div>`
+export const topBar=(day,photo)=>`<div class="top"><span class="soft">${shortDay(day)}</span><nav>${button('go','week','Plan')}${button('go','drills','Drills')}<button type="button" class="me" popovertarget="menu" aria-label="Your menu">${face(photo)}</button></nav></div><div id="menu" popover>${button('go','profile','Profile')}${button('go','events','Events')}${button('go','settings','Settings')}${button('logOut','','Log out')}</div>`
 export const tabs=now=>`<nav class="tabs">${[['today','sun','Today'],['progress','chart','Progress']].map(([k,i,n])=>button('go',k,icon(i)+n,{on:k===now})).join('')}</nav>`

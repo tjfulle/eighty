@@ -4,16 +4,12 @@ import{addDays,daysBetween,weekStart,weekday}from'./days.js'
 import{load}from'./routines.js'
 
 export const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
-const TAPER={noHardThrows:4,lightLegs:4,noLegs:2,practiceTests:14}
 const POSITION_SKILLS={P:'pitching',C:'catching','1B':'firstbase','2B':'infield','3B':'infield',SS:'infield',LF:'outfield',CF:'outfield',RF:'outfield'}
 /** The work that depends on position. Pitching, first base and outfield have no workouts yet. */
 export const POSITION_WORK=[...new Set(Object.values(POSITION_SKILLS))]
 const ARM_SKILLS=['throwing',...POSITION_WORK]
 
 // ---------- The arm ----------
-const eventEnd=e=>addDays(e.day,e.len-1)
-// 0 during an event, days until it before, and days since it, negative, after.
-const awayFrom=(e,day)=>day<e.day?daysBetween(day,e.day):day<=eventEnd(e)?0:-daysBetween(eventEnd(e),day)
 /** How it felt last. Pain stands until he says it's good. Tired or sore fades after three days. */
 export function armFeel({sessions,checks},day){
   const last=[...sessions.filter(s=>s.feel).map(s=>({at:s.at,day:s.day,v:s.feel})),...checks].filter(c=>c.day<=day).sort((a,b)=>a.at-b.at).at(-1)
@@ -28,11 +24,10 @@ const hardDays=({sessions,events},day)=>{
 }
 /** The most he should throw today: 0 nothing, 1 easy, 1.5 long toss, 2 hard. With the reason when it isn't 2. */
 export function armLimit(state,day){
-  const{profile,limits,sessions,events}=state,feel=armFeel(state,day),easy=why=>({max:1,why})
+  const{profile,limits,sessions}=state,feel=armFeel(state,day),easy=why=>({max:1,why})
   if(feel==='pain')return{max:0,why:'You logged arm pain. Stop throwing and tell your parents or coach.'}
   if(profile.cleared===false)return{max:0,why:'No throwing until you’re cleared.'}
   if(feel)return easy(`Your arm was ${feel} last time. Keep it easy.`)
-  if(events.some(e=>{const n=awayFrom(e,day);return n===1||n===-1||e.big&&n>1&&n<=TAPER.noHardThrows}))return easy('Saving your arm for the event.')
   // Before the first full logged week, go by what he said he was throwing.
   const began=sessions[0]?.day??day,base=[2,1].map(back=>{
     const from=addDays(weekStart(day),-7*back)
@@ -55,7 +50,7 @@ function context(state,day){
     const fits=r=>r&&!r.hidden&&r.items.length&&of(r).arm<=maxArm,asked=state.routines[entry.routine||entry.skill==='throwing'&&'easy-throw']
     if(fits(asked))return asked
     const skill=entry.skill||asked?.skill
-    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.event&&!r.mine&&!r.solo&&!r.checklist&&fits(r)).sort((a,b)=>lastDone(a.id)-lastDone(b.id))[0]
+    return Object.values(state.routines).filter(r=>r.skill===skill&&!r.mine&&!r.solo&&!r.checklist&&fits(r)).sort((a,b)=>lastDone(a.id)-lastDone(b.id))[0]
   }
   return{...state,day,of,choose,today:state.sessions.filter(s=>s.day===day),thisWeek:state.sessions.filter(s=>s.day>=weekStart(day)&&s.day<=day),notes:[]}
 }
@@ -101,16 +96,6 @@ function fromPlan(c){
   return now
 }
 
-function aroundEvents(items,c){
-  const near=c.events.map(e=>({e,n:awayFrom(e,c.day)})),at=n=>near.find(q=>q.n===n)
-  if(at(0))return[{event:at(0).e,why:'Go play.'}]
-  if(at(1))return[suggest({},c.routines['tune-up'],`Day before ${at(1).e.n}`)]
-  if(at(-1))return[suggest({},c.routines.recovery,`Day after ${at(-1).e.n}`)]
-  const big=near.filter(q=>q.e.big&&q.n>1&&q.n<=TAPER.practiceTests).sort((a,b)=>a.n-b.n)[0]
-  if(!big)return items
-  if(big.n>TAPER.lightLegs){if(big.e.tests.length)c.notes.push({tests:big.e.tests,days:big.n});return items}
-  return items.filter(q=>big.n>TAPER.noLegs||c.of(q.routine).legs<2).map(q=>c.of(q.routine).legs===2?{...q,light:true,why:'Lighter, to be fresh'}:q)
-}
 // Heavy legs: never the same workout two days in a row, never three days in a row.
 function legsReady({sessions,day,of},routine){
   if(of(routine).legs<2)return true
@@ -119,7 +104,7 @@ function legsReady({sessions,day,of},routine){
 }
 function protectLegs(items,c){
   return items.filter(q=>{
-    if(q.event||legsReady(c,q.routine))return true
+    if(legsReady(c,q.routine))return true
     c.notes.push({text:`${q.routine.n} can wait. Your legs need a day.`})
     return false
   })
@@ -131,7 +116,6 @@ function protectArm(items,c){
   let left=bullpen||c.today.some(s=>s.arm>1)?Math.min(1,limit.max):limit.max,held=false
   const taken=new Set([...c.today.map(s=>s.routine),...items.map(q=>q.routine?.id)])
   const out=items.flatMap(q=>{
-    if(q.event)return[q]
     const arm=c.of(q.routine).arm
     if(limit.max===0&&(arm||usesArm(q.routine,c.drills))){held=true;return[]}
     if(arm<=left){if(arm>1)left=1;return[q]}
@@ -147,11 +131,11 @@ function protectArm(items,c){
 
 /**
  * What to do on a day.
- * Returns {items:[{routine, why, light}|{event, why}], done:[session], notes:[{text}|{tests, days}]}.
+ * Returns {items:[{routine, why}], done:[session], notes:[{text}]}.
  */
 export function planDay(state,day){
   const c=context(state,day)
-  const items=[i=>aroundEvents(i,c),i=>protectLegs(i,c),i=>protectArm(i,c)].reduce((i,step)=>step(i),fromPlan(c))
+  const items=[i=>protectLegs(i,c),i=>protectArm(i,c)].reduce((i,step)=>step(i),fromPlan(c))
   return{items:items.map(({entry,...q})=>q),done:c.today,notes:c.notes}
 }
 

@@ -18,14 +18,14 @@ export const dropWorkout=()=>{w=timer=null;keep()}
 const drillOf=id=>state.drills[id]||{id,n:id}
 const chosen=i=>drillOf(w.did[i].drill)
 const kindOf=item=>item.use!=='one'?'list':drillOf(item.drills[0]).log==='weight'?'lift':item.dose?.sets?'taps':item.dose?.secs?'timer':'plain'
-const planned=item=>item.dose.sets-(w.light&&item.dose.sets>1?1:0)
+const planned=item=>item.dose.sets
 
-export function startWorkout(from,routine,light){
+export function startWorkout(from,routine){
   state=from
   if(w&&w.routine===routine.id)return
   const possible=item=>item.drills.filter(id=>state.drills[id]&&!state.drills[id].hidden)
   const items=structuredClone(routine.items).filter(i=>possible(i).length||!i.optional)
-  w={routine:routine.id,n:routine.n,skill:routine.skill,list:!!routine.list,...load(routine,state.drills),light:!!light,start:Date.now(),spent:0,since:Date.now(),at:0,items,did:items.map(i=>({drill:possible(i)[0]||i.drills[0]}))}
+  w={routine:routine.id,n:routine.n,skill:routine.skill,list:!!routine.list,...load(routine,state.drills),start:Date.now(),spent:0,since:Date.now(),at:0,items,did:items.map(i=>({drill:possible(i)[0]||i.drills[0]}))}
   w.items.forEach((item,i)=>{if(kindOf(item)==='lift')planLift(i)})
   timer=null;keep()
 }
@@ -59,7 +59,7 @@ export function workoutPage(){
   const p=w.list?null:nextUp(w.at),more=!w.list&&nextOpen()!==undefined&&nextOpen()!==w.at
   return{
     head:`<div class="wbar">${button('go','today','‹ Home')}${button('pause','',`<b id="clock">${clock(Math.floor(spent()/1000))}</b><small>${w.since?esc(w.n):'Paused'}</small>`,{cls:'clock',aria:w.since?'Pause the clock':'Resume the clock'})}${button('finish','','Finish')}</div>`,
-    view:`<div class="stack">${w.light?note('Light day: one set less, and stop well before you’re tired.'):''}${w.list?w.items.map(readItem).join(''):w.items.map(card).join('')}${button('discard','','Cancel this workout',{cls:'plain'})}</div>`,
+    view:`<div class="stack">${w.list?w.items.map(readItem).join(''):w.items.map(card).join('')}${button('discard','','Cancel this workout',{cls:'plain'})}</div>`,
     foot:`<div>${timer?.rest?`<div class="rest" id="rest"><output></output>${button('restMore','','+30 s')}${button('restSkip','','Skip')}<i></i></div>`:''}<div class="dock">${p?button(p.act,p.v,p.label,{cls:'go'}):button('finish','','Finish workout',{cls:'go'})}${p&&p.act!=='nextItem'&&more?button('nextItem','','Next',{cls:'alt'}):''}</div></div>`
   }
 }
@@ -137,7 +137,7 @@ function moveOn(){
 
 // ---------- Finishing ----------
 const FEELS=[['good','Good'],['tired','Tired'],['sore','Sore'],['pain','Pain']]
-export const feelButtons=(act,on)=>`<div class="four">${FEELS.map(([v,l])=>button(act,v,l,{on:v===on})).join('')}</div>`
+const feelButtons=(act,on)=>`<div class="four">${FEELS.map(([v,l])=>button(act,v,l,{on:v===on})).join('')}</div>`
 /** What was done, by drill, without the plan around it. */
 function results(){
   return w.items.flatMap((item,i)=>{
@@ -209,7 +209,7 @@ export function workoutActions({redraw:draw,save,leave,keepUsual}){
     minutes:v=>{ending.min=+v;finishSheet()},armAfter:v=>{ending.feel=v;finishSheet()},
     saveWorkout:()=>{
       const{did,min,feel}=ending
-      if(save({at:Date.now(),day:dayOf(),routine:w.routine,n:w.n,skill:w.skill,arm:w.arm,legs:w.legs,...(min&&{min}),...(feel&&{feel}),...(w.light&&{light:true}),did})){w=timer=null;keep();closeSheet();leave()}
+      if(save({at:Date.now(),day:dayOf(),routine:w.routine,n:w.n,skill:w.skill,arm:w.arm,legs:w.legs,...(min&&{min}),...(feel&&{feel}),did})){w=timer=null;keep();closeSheet();leave()}
     }
   }
 }

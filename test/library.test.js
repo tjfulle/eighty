@@ -60,3 +60,7 @@ test('four hitting workouts build the swing, and one needs only a tee',()=>{
   const {routines:r,drills}=readAll({}),partner=id=>r[id].items.flatMap(i=>i.drills).filter(d=>drills[d].partner)
   for(const n of[1,2,3,4])assert.equal(r['hitting-'+n].items.at(-1).drills.length,6);assert.deepEqual(['hitting-1','hitting-2','quick-tee'].flatMap(partner),[]);assert.deepEqual(partner('hitting-3'),['changeup-drill'])
 })
+test('every video belongs to a real drill, and no two drills share one',()=>{
+  const listed=[...fs.readFileSync(new URL('../src/drills.js',import.meta.url),'utf8').split('const VIDEOS={')[1].split('\n}')[0].matchAll(/'([\w-]+)':'([\w-]{11})'/g)]
+  assert.ok(listed.length>80);for(const[,id]of listed)assert.ok(DRILLS[id]?.video,id);assert.equal(new Set(listed.map(q=>q[2])).size,listed.length)
+})

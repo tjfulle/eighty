@@ -4,11 +4,11 @@ import{DAYS,weekProblems}from'./planner.js'
 import{ROUTINES,load}from'./routines.js'
 import{cleanDrill,fromLink,safeUrl,toLink}from'./share.js'
 import{NAME}from'./store.js'
-import{$,button,closeSheet,esc,note,sheet}from'./ui.js'
+import{$,button,closeSheet,esc,icon,note,sheet}from'./ui.js'
 
 const KEPT=NAME+'-builder'
 export const SKILL_NAMES={infield:'Infield',catching:'Catching',hitting:'Hitting',throwing:'Throwing',speed:'Speed',agility:'Agility',strength:'Strength',armcare:'Arm care',warmup:'Warm-up',recovery:'Recovery'}
-let state,tab='routines',skill='',solo=false,find='',draft=null,item,drill,shared
+let state,tab='routines',skill='',solo=false,filmed=false,find='',draft=null,item,drill,shared
 try{draft=JSON.parse(localStorage.getItem(KEPT))}catch{/* start clean */}
 const keep=()=>{try{draft?localStorage.setItem(KEPT,JSON.stringify(draft)):localStorage.removeItem(KEPT)}catch{/* still on screen */}}
 export const openDrills=from=>{state=from}
@@ -35,13 +35,15 @@ function newItem(id){
 const itemName=i=>i.use==='one'&&i.drills.length===1?state.drills[i.drills[0]]?.n:i.n||i.drills.map(id=>state.drills[id]?.n).join(' or ')
 
 // ---------- Pages ----------
-const matches=()=>Object.values(state.drills).filter(d=>!d.hidden&&(!skill||d.skill===skill)&&(!solo||!d.partner)&&d.n.toLowerCase().includes(find.toLowerCase()))
-const rows=()=>matches().map(d=>`<div class="dr">${button('b-drill',d.id,`${esc(d.n)}<small>${SKILL_NAMES[d.skill]}${d.partner?', partner':''}${d.arm===2?', hard throwing':''}${DRILLS[d.id]?'':', added by you'}</small>`)}${draft?button('b-put',d.id,'+',{cls:'plus',aria:'Add '+d.n}):''}</div>`).join('')||'<p class="soft" style="padding:14px 0">No drills match.</p>'
-const library=()=>`<input id="b-find" type="search" value="${esc(find)}" placeholder="Search drills" autocomplete="off" aria-label="Search drills"><div class="chips" style="margin-top:10px">${button('b-solo','','Solo only',{on:solo})}${Object.entries(SKILL_NAMES).map(([k,n])=>button('b-skill',k,n,{on:skill===k})).join('')}</div>${button('b-newDrill','','Add your own drill',{cls:'alt wide'})}<div id="b-rows" style="margin-top:12px">${rows()}</div>`
+const matches=()=>Object.values(state.drills).filter(d=>!d.hidden&&(!skill||d.skill===skill)&&(!solo||!d.partner)&&(!filmed||d.video)&&d.n.toLowerCase().includes(find.toLowerCase()))
+/** A button to the drill's video, or to a YouTube search when it has none. */
+const watch=d=>`<a class="play${d.video?'':' find'}" href="${esc(d.video||'https://www.youtube.com/results?search_query='+encodeURIComponent((['strength','warmup','recovery','armcare'].includes(d.skill)?'how to ':'baseball '+SKILL_NAMES[d.skill]+' drill ')+d.n))}" target="_blank" rel="noopener" aria-label="${d.video?'Video of':'Search YouTube for'} ${esc(d.n)}">${d.video?icon('play')+'Video':'Find'}</a>`
+const rows=()=>matches().map(d=>`<div class="dr">${button('b-drill',d.id,`${esc(d.n)}<small>${SKILL_NAMES[d.skill]}${d.partner?', partner':''}${d.arm===2?', hard throwing':''}${DRILLS[d.id]?'':', added by you'}</small>`)}${watch(d)}${draft?button('b-put',d.id,'+',{cls:'plus',aria:'Add '+d.n}):''}</div>`).join('')||'<p class="soft" style="padding:14px 0">No drills match.</p>'
+const library=()=>`<input id="b-find" type="search" value="${esc(find)}" placeholder="Search drills" autocomplete="off" aria-label="Search drills"><div class="chips" style="margin-top:10px">${button('b-filmed','','Has a video',{on:filmed})}${button('b-solo','','Solo only',{on:solo})}${Object.entries(SKILL_NAMES).map(([k,n])=>button('b-skill',k,n,{on:skill===k})).join('')}</div>${button('b-newDrill','','Add your own drill',{cls:'alt wide'})}<div id="b-rows" style="margin-top:12px">${rows()}</div>`
 const card=r=>button('b-routine',r.id,`<b>${esc(r.n)}<small>${facts(r)}</small></b>`,{cls:'today'})
 export const drillsPage=()=>({
   view:`<h1>Drills</h1><div class="seg" style="margin-top:12px">${button('b-tab','routines','Routines',{on:tab==='routines'})}${button('b-tab','all','All drills',{on:tab==='all'})}</div>
-  ${tab==='all'?`<div style="margin-top:14px">${library()}</div>`:`${button('b-new','',draft?'Keep building “'+esc(draft.n||'your routine')+'”':'Build a routine',{cls:'go wide'})}${mine().length?`<h2>Mine</h2>${mine().map(card).join('')}`:''}<h2>Ready to go</h2>${Object.values(state.routines).filter(r=>!r.mine&&!r.event&&!r.checklist&&r.items.length&&!r.hidden).map(card).join('')}`}`,
+  ${tab==='all'?`<div style="margin-top:14px">${library()}</div>`:`${button('b-new','',draft?'Keep building “'+esc(draft.n||'your routine')+'”':'Build a routine',{cls:'go wide'})}${mine().length?`<h2>Mine</h2>${mine().map(card).join('')}`:''}<h2>Ready to go</h2>${Object.values(state.routines).filter(r=>!r.mine&&!r.checklist&&r.items.length&&!r.hidden).map(card).join('')}`}`,
   foot:button('go','home','Back',{cls:'alt'})
 })
 export function buildPage(){
@@ -100,7 +102,7 @@ export function builderActions({redraw,save,fresh,show,base}){
   const move=(k,by)=>{const l=draft.items;[l[k],l[k+by]]=[l[k+by],l[k]];change()}
   const withoutRoutine=id=>state.plan&&{plan:{...state.plan,week:state.plan.week.map(d=>d.filter(e=>e.routine!==id))}}
   return{
-    'b-tab':v=>{tab=v;redraw()},'b-solo':()=>{solo=!solo;redraw()},'b-skill':v=>{skill=skill===v?'':v;redraw()},
+    'b-tab':v=>{tab=v;redraw()},'b-solo':()=>{solo=!solo;redraw()},'b-filmed':()=>{filmed=!filmed;redraw()},'b-skill':v=>{skill=skill===v?'':v;redraw()},
     'b-routine':routineSheet,'b-drill':drillSheet,
     'b-new':()=>draft?show('build'):build({id:newId(),n:'',items:[]}),
     'b-copy':id=>{const r=state.routines[id];build({id:newId(),n:'My '+r.n,arm:r.arm,items:structuredClone(r.items)})},

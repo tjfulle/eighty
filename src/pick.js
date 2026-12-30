@@ -9,7 +9,7 @@ let state,list,id,picks,added,was
 /** Opens the workouts behind one row of the week, on his own one if `own`. False if it has none yet. */
 export function openPicks(from,kind,own){
   state=from
-  list=Object.values(ROUTINES).filter(r=>(!r.solo||r.own)&&!r.choice&&!r.hidden&&!r.event&&!r.from&&kindOf({routine:r.id},ROUTINES)===kind)
+  list=Object.values(ROUTINES).filter(r=>(!r.solo||r.own)&&!r.choice&&!r.hidden&&!r.from&&kindOf({routine:r.id},ROUTINES)===kind)
   if(!list.length)return false
   picks=Object.fromEntries(list.map(r=>[r.id,picksOf(state.routines[r.id])]));added=Object.fromEntries(list.map(r=>[r.id,state.routines[r.id].added]));was={picks:{...picks},added:{...added}};id=(own&&list.find(r=>r.own)||list[0]).id
   return true

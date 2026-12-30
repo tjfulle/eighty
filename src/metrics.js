@@ -23,16 +23,18 @@ function changed(list,m){
   const by=+(list.at(-1).v-list[0].v).toFixed(2),better=m.low?by<0:by>0
   return by?`<span class="${better?'better':''}">${by>0?'+':'−'}${Math.abs(by)} ${m.u}</span> since ${date(list[0].day)}`:`Same as ${date(list[0].day)}`
 }
-const row=(act,k,m,list)=>button(act,k,`<b>${esc(m.n)}<small>${changed(list,m)}</small></b><span class="latest">${list.at(-1).v} <small>${esc(m.u)}</small></span>`,{cls:'today'})
-let shownLog=20
+// One number: how it has gone, with the latest beside its name.
+const plot=(act,k,m,list)=>button(act,k,`<span class="today"><b>${esc(m.n)}<small>${changed(list,m)}</small></b><span class="latest">${list.at(-1).v} <small>${esc(m.u)}</small></span></span>${chart(list,m)}`,{cls:'plot'})
+const FEW=5
+let shownLog=20,allWork=false
 export function progressPage(state){
   const mine=metricsFor(state.profile),tested=Object.keys(METRICS).filter(k=>numbers(state,k).length),rest=mine.filter(k=>!tested.includes(k)),{sessions}=state
   const week=sessions.filter(s=>s.day>=weekStart(dayOf())),mins=week.reduce((t,s)=>t+(s.min||0),0),work=trained(state)
   return{
-    head:topBar(dayOf()),
+    head:topBar(dayOf(),state.profile.photo),
     view:`<h1>Progress</h1><p class="soft">${week.length} workout${week.length===1?'':'s'}${mins?`, ${mins} min`:''} this week</p>
-    <h2>Test numbers</h2><p class="soft">Tap one to add a new number.</p>${tested.map(k=>row('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
-    <h2>In your workouts</h2>${work.length?work.map(q=>row('trend',q.id,q,q.list)).join(''):'<p class="soft">Lifts and anything you count show up here once you log them.</p>'}
+    <h2>Test numbers</h2><p class="soft">Tap one to add a new number.</p>${tested.map(k=>plot('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
+    <h2>In your workouts</h2>${work.length?(allWork?work:work.slice(0,FEW)).map(q=>plot('trend',q.id,q,q.list)).join('')+(work.length>FEW&&!allWork?button('allWork','',`Show all ${work.length}`,{cls:'alt wide'}):''):'<p class="soft">Lifts and anything you count show up here once you log them.</p>'}
     <h2>Log</h2>${sessions.length?sessions.toReversed().slice(0,shownLog).map(s=>button('session',s.key,`<b>${esc(s.n)}<small>${shortDay(s.day)}</small></b><span class="soft">${s.min?s.min+' min':''}</span>`,{cls:'today'})).join('')+(sessions.length>shownLog?button('logMore','','Show more',{cls:'alt wide'}):''):'<p class="soft">Finished workouts are listed here.</p>'}`,
     foot:tabs('progress')
   }
@@ -61,7 +63,7 @@ function trendSheet(state,id){
 export const metricsActions=({state,save,redraw})=>{
   const refresh=k=>{redraw();metricSheet(state(),k)}
   return{
-    metric:k=>metricSheet(state(),k),trend:id=>trendSheet(state(),id),logMore:()=>{shownLog+=40;redraw()},
+    metric:k=>metricSheet(state(),k),trend:id=>trendSheet(state(),id),logMore:()=>{shownLog+=40;redraw()},allWork:()=>{allWork=true;redraw()},
     metricSave:k=>{
       const text=$('#metric-v').value,day=$('#metric-day').value,bad=numberProblem(k,text)||(!day||day>dayOf()?'Pick today or an earlier day.':'')
       if(bad){$('#metric-bad').textContent=bad;$('#metric-bad').hidden=false;return}

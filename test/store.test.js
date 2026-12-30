@@ -1,5 +1,6 @@
 import test from'node:test'
 import assert from'node:assert/strict'
+import{check,readAll}from'../src/records.js'
 import{openStore}from'../src/store.js'
 
 const b64=t=>Buffer.from(t).toString('base64'),session=n=>({at:n,day:'2027-01-04',n:'Strength A',did:[{drill:'back-squat',sets:[{w:200+n,r:5}]}]})
@@ -97,3 +98,7 @@ test('bad records are turned away',()=>{
   assert.deepEqual(a.records,{})
 })
 test('shares no storage names with other apps',()=>{const disk=device();disk.setItem('gt-db','{"mine":1}');open(gitHub(),disk).put('s-1',session(1));assert.equal(disk.m.get('gt-db'),'{"mine":1}');assert.ok([...disk.m.keys()].every(k=>k==='gt-db'||k.startsWith('eighty-')))})
+test('a check-in is one record a day, and a wrong one is refused',()=>{
+  check('c-2027-01-05',{day:'2027-01-05',sleep:'8+',protein:true});check('c-2027-01-05',{day:'2027-01-05'});assert.throws(()=>check('c-2027-01-05',{day:'2027-01-05',sleep:'12'}))
+  assert.equal(readAll({'c-2027-01-05':{day:'2027-01-05',protein:true}}).checkIns['2027-01-05'].protein,true)
+})

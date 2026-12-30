@@ -5,7 +5,7 @@ import{slug}from'./drills.js'
 //   list (a page to read, with a clock, instead of something to check off),
 //   checklist (only a list to turn on and off), from and day (a day that takes its items from a checklist),
 //   own (empty until he fills it), choice (stands for the skill in his week, and he picks the workout that day),
-//   arm (when the routine asks more of the arm than its drills say), event (only used around one)
+//   arm (when the routine asks more of the arm than its drills say)
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
 //   dose   {sets, lo, hi, rest} or {sets} or {secs, rounds}, plus text to show
 //   amounts  what to do of each drill, when they differ
@@ -126,7 +126,8 @@ const list=[
   {id:'infield-a',n:'Infield A',skill:'infield',min:45,focus:'Range and feet',items:[shuffle,...hands,one('Choose your hop'),one('Fungos','Rest of session',{},{note:'Feet to the ball. Backhand, glove side, forehand, in-between hops.'})]},
   {id:'infield-b',n:'Infield B',skill:'infield',min:45,focus:'Exchange and throws',items:[shuffle,...hands,one('Choose your hop'),every('Fungos','Fungos|Throws to first, game speed','Rest of session',{},{note:'Get to the throwing position. Clean exchange, slow rolls, charges.'})]},
   {id:'infield-solo',arm:1,n:'Infield solo',skill:'infield',min:20,solo:true,focus:'By yourself, with a wall if you have one',items:[shuffle,{...one('Wall ball','15 each',{},{note:'Straight on, backhand, glove side, short hops.'}),optional:true},one('Glove-to-hand transfers','3 × 10',{sets:3}),one('Slow roller footwork, no throw','2 × 5',{sets:2})]},
-  {id:'tune-up',n:'Tune-up',skill:'speed',min:15,focus:'Feel quick, then stop',event:true,items:[one('10 yd starts','3 easy reps',{sets:3}),{...one('Swing away','10 easy swings'),optional:true}]},
+  // No longer used.
+  {id:'tune-up',hidden:true,n:'Tune-up',skill:'speed',min:15,items:[one('10 yd starts','3 easy reps',{sets:3}),{...one('Swing away','10 easy swings'),optional:true}]},
   {id:'recovery',n:'Recovery',skill:'recovery',min:8,items:[...['Hip flexor stretch','90/90 hold'].map(n=>one(n,'45 s / side',{secs:45,rounds:['Left','Right']})),one('Deep squat hold, heels down','60 s',{secs:60}),one('Cross-body shoulder stretch','30 s / side',{secs:30,rounds:['Left','Right']}),one('Open books','6 / side'),one('Easy walk','5 min',{secs:300})]}
 ]
 export const ROUTINES=Object.fromEntries(list.map(r=>[r.id,r]))

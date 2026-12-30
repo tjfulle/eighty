@@ -10,8 +10,8 @@ const profile=p=>({positions:['C','SS'],hard:2,throwDays:5,...p})
 function setup(p){const s=readAll({profile:profile(p)});s.plan=typicalWeek(s);return s}
 let at=0
 const session=(s,day,id,more)=>({at:++at,day,routine:id,skill:s.routines[id].skill,...load(s.routines[id],s.drills),did:[],...more})
-const ids=p=>p.items.map(q=>q.event?'event':q.routine.id),armOf=(s,q)=>q.event?0:load(q.routine,s.drills).arm,legsOf=(s,q)=>q.event?0:load(q.routine,s.drills).legs
-const event=(day,more)=>({n:'Showcase',day,len:1,big:true,tests:['sixty'],...more})
+const ids=p=>p.items.map(q=>q.routine.id),armOf=(s,q)=>load(q.routine,s.drills).arm,legsOf=(s,q)=>load(q.routine,s.drills).legs
+const event=(day,more)=>({n:'Showcase',day,len:1,...more})
 
 test('weekday and week start',()=>{assert.equal(weekday(START),0);assert.equal(weekStart('2027-01-10'),START);assert.equal(addDays('2026-12-31',1),'2027-01-01');assert.equal(daysBetween('2027-03-13','2027-03-15'),2)})
 const DAY=n=>addDays(START,n),main=p=>ids(p).filter(i=>!['easy-throw'].includes(i))
@@ -42,9 +42,9 @@ test('a shipped routine he added doesn’t double up with the row it belongs to'
   const s=setup();s.plan.week[0]=[{skill:'throwing'},{routine:'full-throw'},{skill:'catching'},{routine:'catching-a'}]
   assert.deepEqual(ids(planDay(s,START)).map(i=>i.split('-')[0]).sort(),['catching','distance']);s.sessions.push(session(s,START,'full-throw'));assert.ok(!ids(planDay(s,START)).some(i=>/throw/.test(i)))
 })
-test('the cycle waits for him, and a sore arm or a big event skips the long toss too',()=>{
+test('the cycle waits for him, and a sore arm skips the long toss too',()=>{
   const s=setup();s.sessions=[session(s,DAY(0),'distance-throw')];assert.ok(ids(planDay(s,DAY(4))).includes('full-throw'))
-  const fresh=setup();fresh.checks=[{at:++at,day:DAY(0),v:'sore'}];assert.ok(ids(planDay(fresh,DAY(0))).includes('easy-throw'));fresh.checks=[];fresh.events=[event(DAY(3))];assert.ok(ids(planDay(fresh,DAY(0))).includes('easy-throw'))
+  const fresh=setup();fresh.checks=[{at:++at,day:DAY(0),v:'sore'}];assert.ok(ids(planDay(fresh,DAY(0))).includes('easy-throw'));
   assert.ok(ids(planDay(setup({throwDays:1}),DAY(0))).includes('easy-throw'))
 })
 test('long toss and hard throwing never land on the same day, whichever comes first',()=>{
@@ -83,16 +83,10 @@ test('not cleared means no throwing',()=>assert.equal(armLimit(setup({cleared:fa
 test('someone who hasn’t been throwing builds up first',()=>assert.match(armLimit(setup({throwDays:1}),START).why,/Build up/))
 test('a hard throwing day leaves only easy throwing after it that day',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'));assert.ok(planDay(s,START).items.every(q=>armOf(s,q)<2))})
 test('two hard sessions in one day use up the week',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'),session(s,START,'full-throw'));assert.equal(armLimit(s,addDays(START,3)).max,1.5)})
-test('the days around a big event',()=>{
-  const s=setup(),day=addDays(START,12);s.events=[event(day,{len:2})]
-  const on=n=>planDay(s,addDays(day,n))
-  assert.deepEqual(ids(on(0)),['event']);assert.deepEqual(ids(on(1)),['event']);assert.deepEqual(ids(on(-1)),['tune-up']);assert.deepEqual(ids(on(2)),['recovery'])
-  for(const n of[-4,-3,-2])assert.ok(on(n).items.every(q=>armOf(s,q)<2),'no hard throws');assert.ok(on(-2).items.every(q=>legsOf(s,q)<2),'no heavy legs')
-  assert.ok(on(-4).items.filter(q=>legsOf(s,q)===2).every(q=>q.light));assert.deepEqual(on(-6).notes.find(n=>n.tests)?.tests,['sixty'])
-})
-test('a small event only changes the day before and after',()=>{
-  const s=setup(),base=setup(),day=addDays(START,12);s.events=[event(day,{big:false})]
-  for(const n of[-4,-3,-2])assert.deepEqual(ids(planDay(s,addDays(day,n))),ids(planDay(base,addDays(day,n))));assert.deepEqual(ids(planDay(s,addDays(day,-1))),['tune-up'])
+test('an event never changes the days before it, and after it his arm gets a day',()=>{
+  const s=setup(),base=setup(),day=addDays(START,11);s.events=[event(day)]
+  for(let i=0;i<11;i++)assert.deepEqual(ids(planDay(s,DAY(i))),ids(planDay(base,DAY(i))),DAY(i))
+  s.sessions=base.sessions=[session(s,DAY(10),'distance-throw')];assert.ok(ids(planDay(base,DAY(12))).includes('full-throw'));assert.ok(ids(planDay(s,DAY(12))).includes('easy-throw'))
 })
 test('a routine he builds follows the same rules',()=>{
   const s=setup();s.routines.mine={id:'mine',n:'Coach’s infield',skill:'infield',min:20,items:[{drills:['throws-to-first-game-speed'],use:'one'}]};s.plan.week[0]=[{routine:'mine'}]
@@ -107,7 +101,7 @@ test('the rules hold in every made-up season',()=>{
     const r=random(seed),pick=a=>a[Math.floor(r()*a.length)]
     const s=setup({positions:pick([['C','SS'],['SS'],['CF'],['1B','C'],['P','3B'],['P']]),hard:pick([0,1,2]),throwDays:pick([2,5,6])})
     for(let n=Math.floor(r()*12);n;n--)s.plan.week=toggleKind(s.plan.week,Math.floor(r()*7),pick(KINDS),s)
-    s.events=Array.from({length:Math.floor(r()*4)},()=>event(addDays(START,Math.floor(r()*45)),{len:pick([1,1,2,4]),big:r()<.6}))
+    s.events=Array.from({length:Math.floor(r()*4)},()=>event(addDays(START,Math.floor(r()*45)),{len:pick([1,1,2,4])}))
     for(let i=0;i<42;i++){
       const day=addDays(START,i),p=planDay(s,day),limit=armLimit(s,day),where=`seed ${seed}, ${day}: ${ids(p).join()}`;days++
       const arms=p.items.map(q=>armOf(s,q)),hardOn=[...new Set([...s.sessions.filter(q=>q.arm===2).map(q=>q.day),...s.events.flatMap(e=>Array.from({length:e.len},(_,k)=>addDays(e.day,k)))])].filter(d=>d<=day)
@@ -116,16 +110,14 @@ test('the rules hold in every made-up season',()=>{
         hard++
         assert.ok(!hardOn.includes(day)&&!hardOn.includes(addDays(day,-1)),'hard two days running. '+where)
         assert.ok(hardOn.filter(d=>d>=weekStart(day)).length<Math.min(2,s.profile.hard),'too many this week. '+where)
-        assert.ok(!s.events.some(e=>e.big&&daysBetween(day,e.day)>=0&&daysBetween(day,e.day)<=4),'too close to the event. '+where)
       }
       const legs=p.items.filter(q=>legsOf(s,q)===2)
       if(legs.length){
         const on=n=>s.sessions.filter(q=>q.legs===2&&q.day===addDays(day,-n))
         assert.ok(!(on(1).length&&on(2).length),'third leg day. '+where);assert.ok(!legs.some(q=>on(1).some(y=>y.skill===q.routine.skill)),'same legs two days running. '+where)
-        assert.ok(!s.events.some(e=>e.big&&daysBetween(day,e.day)>=0&&daysBetween(day,e.day)<=2),'legs too close. '+where)
       }
       assert.equal(new Set(ids(p)).size,p.items.length,'same thing twice. '+where)
-      for(const q of p.items)if(q.routine&&r()<.75)s.sessions.push(session(s,day,q.routine.id,r()<.06?{feel:pick(['tired','sore','pain'])}:r()<.3?{feel:'good'}:{}))
+      for(const q of p.items)if(r()<.75)s.sessions.push(session(s,day,q.routine.id,r()<.06?{feel:pick(['tired','sore','pain'])}:r()<.3?{feel:'good'}:{}))
       if(r()<.05)s.sessions.push(session(s,day,'full-throw'))
       if(r()<.2)s.checks.push({at:++at,day,v:'good'})
     }

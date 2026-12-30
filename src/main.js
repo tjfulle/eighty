@@ -11,7 +11,7 @@ import{NAME,openStore}from'./store.js'
 import{backupPage,backupStatus,importPage,logOutSheet,settingsActions,settingsPage}from'./settings.js'
 import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage,setupStarted,startPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
-import{daySheet,lookSheet,sessionSheet,skillSheet,swapSheet,swapToday,todayPage,weekBack}from'./today.js'
+import{checkedIn,daySheet,lookSheet,sessionSheet,skillSheet,swapSheet,swapToday,todayPage,weekBack}from'./today.js'
 import{$,button,closeSheet,comingSoon,esc,page,sheet}from'./ui.js'
 import{openWeek,refreshWeek,weekActions,weekPage}from'./week.js'
 import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInput,workoutPage}from'./workout.js'
@@ -55,26 +55,26 @@ function logOut(){
 }
 
 let waiting
-const begin=v=>{const[id,light]=v.split(':'),s=state();startWorkout(s,s.routines[id],!!light);closeSheet();show('workout')}
+const begin=id=>{const s=state();startWorkout(s,s.routines[id]);closeSheet();show('workout')}
 const ACTIONS={
   close:closeSheet,go:show,section:i=>{openSection(store.records.profile,+i);screen='setup';redraw(true)},resume:()=>show('workout'),
   skill:v=>skillSheet(state(),v),look:v=>lookSheet(state(),v),swapDay:v=>swapSheet(state(),v),swapTodayTo:id=>{swapToday(state().routines[id]);closeSheet();redraw(true)},
   day:v=>daySheet(state(),v),weekBack:v=>{weekBack(+v);redraw()},session:v=>sessionSheet(state(),v),
   start:v=>{
     // Every way into a workout comes through here, so none gets past the arm rules.
-    const s=state();if(overLimit(s,dayOf(),s.routines[v.split(':')[0]]))return lookSheet(s,v)
+    const s=state();if(overLimit(s,dayOf(),s.routines[v]))return lookSheet(s,v)
     const going=current()
-    if(!going||going.routine===v.split(':')[0])return begin(v)
+    if(!going||going.routine===v)return begin(v)
     waiting=v;sheet(`<h1>You’re still in ${esc(going.n)}</h1><p class="soft">Finish it first, or drop it and start the new one.</p><div class="stk">${button('resumeOld','','Go back to it',{cls:'go'})}${button('startNew','','Drop it and start',{cls:'alt'})}</div>`)
   },
   resumeOld:()=>{closeSheet();show('workout')},startNew:()=>{ACTIONS.discardYes();begin(waiting)},
-  arm:v=>{if(save({['a-'+Date.now()]:{at:Date.now(),day:dayOf(),v}}))redraw()},
+  arm:v=>{if(save({['a-'+dayOf()]:{at:Date.now(),day:dayOf(),v}}))redraw()},checkIn:v=>{if(save(checkedIn(state(),v)))redraw()},
   drop:v=>{if(save({[v]:null})){closeSheet();redraw()}},
   // Asks right away, so it works offline, and again if a sync then clears what was waiting.
   logOut:async()=>{askLogOut();await sync();if($('#sheet[open] [data-act=logOutYes]'))askLogOut()},
   logOutYes:logOut,backUp:()=>{closeSheet();show('settings')},
   ...metricsActions({state,save,redraw}),
-  ...eventActions({redraw,from:()=>screen==='setup'?setupEvents:{list:()=>state().events,athlete:()=>store.records.profile,save:(key,e)=>save({[key]:e})}}),
+  ...eventActions({redraw,from:()=>screen==='setup'?setupEvents:{list:()=>state().events,save:(key,e)=>save({[key]:e})}}),
   ...setupActions({redraw,cancel:()=>show(store.records.profile?'profile':'start'),finish:records=>{const next=store.records.profile?'profile':'week';if(save(records)){dropDraft();show(next)}}}),
   ...settingsActions({
     done:()=>screen==='settings'?redraw():show('home'),
@@ -103,7 +103,7 @@ const ACTIONS={
 const press=el=>{const b=el.closest('[data-act]');if(b&&!b.disabled){wakeAudio();ACTIONS[b.dataset.act](b.dataset.v)}}
 document.addEventListener('click',e=>press(e.target))
 document.addEventListener('keydown',e=>{if(e.target.matches?.('g[data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();press(e.target)}})
-document.addEventListener('input',e=>{setupInput(e.target);eventInput(e.target);workoutInput(e.target);builderInput(e.target)})
+document.addEventListener('input',e=>{setupInput(e.target,redraw);eventInput(e.target);workoutInput(e.target);builderInput(e.target)})
 document.addEventListener('focusin',e=>{if(e.target.dataset?.set)e.target.select()})
 document.addEventListener('focusout',e=>{if(e.target.dataset)setupLeftField(e.target)})
 // The screen stays on during a workout, or the timers and calls would stop. A phone drops this whenever the app is hidden.

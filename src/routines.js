@@ -27,6 +27,8 @@ const loosen=each('Warm-up','Leg swings~10 / leg|Hip openers~5 / side|A-skips~2 
 const steps=names=>({...each('Ladder',names.split('|').map(n=>n+'~2 passes').join('|')),note:'Quick, light feet. This is footwork, not speed work.'})
 // Sprints and jumps: a box to tap for each rep or set, and a rest after it.
 const reps=(n,names,text,sets,rest,note)=>one(names,text,{sets,rest},{n,...(note&&{note})})
+// After all that squatting.
+const loosenHips=each('Loosen up','Hip flexor stretch~30 s / side|90/90 hold~30 s / side')
 const spot=one('Hit your spot','10 swings',{},{note:'Pick a spot on the net. Count the hard ones that hit it. Beat last time.'})
 const challenge=one('Challenge round','5 swings',{},{note:'Count hard line drives. Beat last time.'})
 const activation=one('Swing activation','30 s each, no swings',{secs:30,rounds:['See saw','Half turn','Full turn']})
@@ -111,12 +113,15 @@ const list=[
   {id:'hitting-d',hidden:true,n:'Hitting D',skill:'hitting',min:30,focus:'Cage: compete',items:[activation,one('Tee warm-up','10 swings'),rounds('Mixed toss|Slow feeder','A thrower mixes speed and location. On the feeder, change speed each round.'),rounds('Fast feeder','Game speed. Third round is optional.'),
     {...one('Situational hitting','3–5 swings each',{},{note:'Two strikes. Runner on second, no outs: right side. Runner on third, one out: drive it deep. Hit and run.'}),optional:true},{...challenge,optional:true}]},
   {id:'catching-a',arm:1,n:'Catching A',skill:'catching',min:45,focus:'Receive and block',items:[
+    each('Mobility','Knee-to-wall ankle rocks~8 / side|90/90 hip switches~× 8|Deep squat hold, heels down~30 s|Lateral band walks~10 / side|Open books~6 / side'),
     every('Receiving','Barehand short hops|Glove inside and outside|Glove high and low','15 min',{secs:900},{note:'Finish with random locations and speeds.'}),
-    every('Blocking','Straight-on blocks|Lateral blocks|Block and recover','20 min',{secs:1200},{note:'Finish at random. Five clean in a row to end.'})]},
-  {id:'catching-b',n:'Catching B',skill:'catching',min:45,focus:'Transfer, throw, situations',items:[
+    every('Blocking','Straight-on blocks|Lateral blocks|Block and recover','20 min',{secs:1200},{note:'Finish at random. Five clean in a row to end.'}),loosenHips]},
+  {id:'catching-b',n:'Catching B',skill:'catching',min:55,focus:'Transfer, throw, situations',items:[
+    each('Mobility','Knee-to-wall ankle rocks~8 / side|Lateral lunge~6 / side|Reverse lunge with rotation~5 / side|Open books~6 / side|Scap push-ups~× 10'),
     every('Receiving warm-up','Glove straight-on|Receiving on the move','5 min',{secs:300}),every('Throwing','Glove-to-hand transfers|Quick feet, no ball|Throws to second','15 min',{secs:900}),
-    every('Game situations','Bunt coverage|Dropped third strike|Wild pitch or passed ball|Foul pop-ups','15 min',{secs:900}),one('Catcher chaos','10 min',{secs:600},{note:'Mix blocks, bunt, pop-up, throw.'})]},
-  {id:'catching-solo',arm:1,n:'Catching solo',skill:'catching',min:15,solo:true,focus:'When nobody can throw to you',items:[
+    every('Game situations','Bunt coverage|Dropped third strike|Wild pitch or passed ball|Foul pop-ups','15 min',{secs:900}),one('Catcher chaos','10 min',{secs:600},{note:'Mix blocks, bunt, pop-up, throw.'}),loosenHips]},
+  {id:'catching-solo',arm:1,n:'Catching solo',skill:'catching',min:20,solo:true,focus:'When nobody can throw to you',items:[
+    each('Mobility','Knee-to-wall ankle rocks~8 / side|90/90 hip switches~× 8|Deep squat hold, heels down~30 s'),
     one('Blocking footwork','3 × 6',{sets:3},{note:'Straight, left, right. Drop, block, recover to your feet.'}),one('Glove-to-hand transfers','3 × 10',{sets:3}),one('Throwing footwork, no ball','3 × 5',{sets:3}),{...one('Wall receiving','3 × 15',{sets:3},{note:'Tennis ball off a wall, barehand. Stick each one.'}),optional:true}]},
   {id:'infield-a',n:'Infield A',skill:'infield',min:45,focus:'Range and feet',items:[shuffle,...hands,one('Choose your hop'),one('Fungos','Rest of session',{},{note:'Feet to the ball. Backhand, glove side, forehand, in-between hops.'})]},
   {id:'infield-b',n:'Infield B',skill:'infield',min:45,focus:'Exchange and throws',items:[shuffle,...hands,one('Choose your hop'),every('Fungos','Fungos|Throws to first, game speed','Rest of session',{},{note:'Get to the throwing position. Clean exchange, slow rolls, charges.'})]},

@@ -130,3 +130,4 @@ function openLink(){
 }
 addEventListener('hashchange',openLink)
 show('home');openLink();sync()
+navigator.serviceWorker?.register('sw.js').catch(()=>{/* works without it */})

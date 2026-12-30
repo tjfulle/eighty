@@ -86,3 +86,4 @@ textarea{font:inherit;color:inherit;width:100%;border:0;border-radius:12px;backg
 .chart{display:block;width:100%;margin-top:16px}.chart text{font-size:12px;fill:var(--soft)}.chart .grid{stroke:var(--line)}.chart polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}.chart circle{fill:var(--accent);stroke:var(--card);stroke-width:2}
 .add{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}dialog .add input{background:var(--raise)}
 .past{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;min-height:56px;border-top:1px solid var(--line)}.past small{display:block;font-size:14px}.past button{color:var(--soft);font-weight:600}
+footer:empty{display:none}

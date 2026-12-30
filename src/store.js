@@ -2,9 +2,8 @@
 // The device's copy is the one the app runs on. Changes made offline wait in `dirty`.
 import{VERSION,check}from'./records.js'
 
-const FILE='db.json',API='https://api.github.com'
-export const NAME='eighty',WHICH_REPO='We couldn’t tell which repo is yours from that token. Enter its name too.'
-const OFFLINE='Couldn’t reach GitHub. Check your connection.'
+const FILE='db.json',API='https://api.github.com/repos/'
+export const NAME='eighty'
 const encode=text=>btoa(Array.from(new TextEncoder().encode(text),b=>String.fromCharCode(b)).join(''))
 const decode=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')),c=>c.charCodeAt()))
 const toFile=data=>'{\n'+Object.keys(data).sort().map(k=>JSON.stringify(k)+': '+JSON.stringify(data[k])).join(',\n')+'\n}\n'
@@ -41,12 +40,11 @@ export function openStore({storage=localStorage,fetch=globalThis.fetch.bind(glob
     try{write('records',records);write('sync',sync)}
     catch{before===undefined?delete records[key]:records[key]=before;fail('This device is out of storage, so that wasn’t saved.','full')}
   }
-  async function ask(token,path,options={}){
-    const res=await fetch(API+path,{...options,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}})
-    if(!res.ok)fail(res.status===401?'GitHub rejected the token. It may have expired.':res.status===409?'Someone else saved first.':'That token can’t open your repo. Make a new one, and pick your repo when you do.',res.status)
+  async function github(path,options={}){
+    const res=await fetch(API+sync.repo+path,{...options,cache:'no-store',headers:{Authorization:'Bearer '+sync.token,Accept:'application/vnd.github+json'}})
+    if(!res.ok)fail(res.status===401?'GitHub rejected the token. It may have expired.':res.status===409?'Someone else saved first.':'Couldn’t open that repo. Check its name, and that your token is for that repo.',res.status)
     return res.json()
   }
-  const github=(path,options)=>ask(sync.token,'/repos/'+sync.repo+path,options)
   async function exchange(){
     const sent={...sync.dirty},entry=(await github('/contents/')).find(f=>f.name===FILE)
     let data=records
@@ -70,17 +68,11 @@ export function openStore({storage=localStorage,fetch=globalThis.fetch.bind(glob
     if(!sync.token)return Promise.resolve('')
     return running??=(async()=>{
       for(let tries=3;;tries--)try{await exchange();return''}
-      catch(e){if(e.code===409&&tries>1)continue;return e.code?e.message:OFFLINE}
+      catch(e){if(e.code===409&&tries>1)continue;return e.code?e.message:'Couldn’t reach GitHub. Check your connection.'}
     })().finally(()=>{running=null})
   }
-  /** Without a `repo`, uses the only private one the token can reach. Resolves like `syncNow`. */
   async function connect(repo,token){
     await running
-    if(!repo)try{
-      const found=await ask(token,'/user/repos?visibility=private&per_page=100')
-      if(found.length!==1)return WHICH_REPO
-      repo=found[0].full_name
-    }catch(e){return e.code?e.message:OFFLINE}
     const before={...sync}
     // A new repo gets everything on the device. The same repo with a new token gets only what changed, or old copies would overwrite newer ones.
     Object.assign(sync,{repo,token,sha:'',dirty:repo.toLowerCase()===sync.repo?.toLowerCase()?sync.dirty:Object.fromEntries(Object.keys(records).map(k=>[k,1]))})

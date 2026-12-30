@@ -1,11 +1,11 @@
 import test from'node:test'
 import assert from'node:assert/strict'
-import{WHICH_REPO,openStore}from'../src/store.js'
+import{openStore}from'../src/store.js'
 
 const b64=t=>Buffer.from(t).toString('base64'),session=n=>({at:n,day:'2027-01-04',n:'Strength A',did:[{drill:'back-squat',sets:[{w:200+n,r:5}]}]})
 function device(limit=Infinity){const m=new Map();return{m,getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(v.length>limit)throw new Error('full');m.set(k,v)}}}
 function gitHub(start){
-  const repo={text:start?JSON.stringify(start):null,sha:start?'v0':undefined,writes:0,down:false,before:null,reach:['t/log']}
+  const repo={text:start?JSON.stringify(start):null,sha:start?'v0':undefined,writes:0,down:false,before:null}
   const answer=(status,body)=>({ok:status<300,status,json:async()=>body})
   repo.fetch=async(url,{method,body}={})=>{
     if(repo.down)throw new Error('offline')
@@ -14,7 +14,6 @@ function gitHub(start){
       const q=JSON.parse(body);if(q.sha!==repo.sha)return answer(409)
       repo.text=Buffer.from(q.content,'base64').toString();repo.sha='v'+ ++repo.writes;return answer(200,{content:{sha:repo.sha}})
     }
-    if(url.includes('/user/repos'))return answer(200,repo.reach.map(full_name=>({full_name})))
     return url.endsWith('/contents/')?answer(200,repo.text?[{name:'db.json',sha:repo.sha}]:[]):answer(200,{content:b64(repo.text)})
   }
   repo.data=()=>JSON.parse(repo.text)
@@ -40,16 +39,15 @@ test('a disconnected device keeps its records, stops syncing and can connect aga
   a.put('s-2',session(2));assert.equal(await a.syncNow(),'');assert.ok(a.records['s-1']&&!repo.data()['s-2'])
   assert.equal(await a.connect('t/log','k'),'');assert.ok(repo.data()['s-2'])
 })
-test('a token alone finds its repo and brings an athlete to a new device',async()=>{
+test('an athlete comes to a new device',async()=>{
   const repo=gitHub(),old=open(repo),fresh=open(repo);old.put('s-1',session(1));await old.connect('t/log','k')
-  assert.equal(await fresh.connect('','k'),'');assert.equal(fresh.sync.repo,'t/log');assert.deepEqual(fresh.records,old.records)
-  for(const reach of[[],['t/log','t/other']]){repo.reach=reach;const lost=open(repo);assert.equal(await lost.connect('','k'),WHICH_REPO);assert.ok(!lost.sync.token)}
+  assert.equal(await fresh.connect('t/log','k'),'');assert.deepEqual(fresh.records,old.records)
 })
 test('drills saved before importing join the athlete who comes in',async()=>{
   const repo=gitHub({meta:{v:1,athlete:'athlete-9'},profile:{days:[0,0,0,0,0,0,0]}}),a=open(repo);a.put('r-mine',{id:'mine'})
-  assert.equal(await a.connect('','k'),'');assert.equal(a.records.meta.athlete,'athlete-9');assert.equal(repo.data().meta.athlete,'athlete-9');assert.ok(repo.data()['r-mine']);assert.deepEqual(a.sync.dirty,{})
+  assert.equal(await a.connect('t/log','k'),'');assert.equal(a.records.meta.athlete,'athlete-9');assert.equal(repo.data().meta.athlete,'athlete-9');assert.ok(repo.data()['r-mine']);assert.deepEqual(a.sync.dirty,{})
 })
-test('connecting an empty device to an empty repo writes nothing',async()=>{const repo=gitHub();assert.equal(await open(repo).connect('','k'),'');assert.equal(repo.writes,0)})
+test('connecting an empty device to an empty repo writes nothing',async()=>{const repo=gitHub();assert.equal(await open(repo).connect('t/log','k'),'');assert.equal(repo.writes,0)})
 test('a new token for the same repo doesn’t bring back old copies',async()=>{
   const repo=gitHub(),phone=open(repo),laptop=open(repo);phone.put('s-1',session(1));phone.put('s-2',session(2));await phone.connect('t/log','k');await laptop.connect('t/log','k')
   phone.disconnect();phone.put('s-3',session(3));laptop.put('s-1',null);laptop.put('s-2',session(9));await laptop.syncNow()

@@ -12,6 +12,7 @@ const EMPTY={name:'',positions:[],days:[60,60,60,60,60,60,0],daily:true,goals:[]
 const read=()=>{try{return JSON.parse(localStorage.getItem(DRAFT))}catch{return null}}
 let a,step,editing
 
+export const setupStarted=()=>!!read()
 export function openSetup(){
   const kept=read()
   editing=false;a={...structuredClone(EMPTY),...kept?.a};step=kept?.step||0
@@ -38,8 +39,8 @@ const noThrow=()=>a.feel==='pain'||a.injured&&a.cleared===false
 
 // A step with a `label` is also a section of the profile, and `sum` is its line there.
 const STEPS=[
-  {label:'About you',sum:p=>[p.name,p.grad&&'Class of '+p.grad,p.throws&&'throws '+named(SIDES,p.throws).toLowerCase()],title:'Let’s build your plan',text:'A few quick questions. You can change any of it later.',ok:()=>a.grad&&a.throws,
-    body:()=>{const y=+dayOf().slice(0,4)+(+dayOf().slice(5,7)>6?1:0);return`${editing?'':button('go','import','I already have an account',{cls:'alt wide'})}<h2>First name</h2><input id="name" value="${esc(a.name)}" maxlength="20" autocomplete="off" aria-label="First name"><h2>Graduation year</h2>${row('grad',[0,1,2,3,4].map(n=>[y+n,y+n]))}<h2>Bats</h2>${row('bats',[...SIDES,['S','Switch']])}<h2>Throws</h2>${row('throws',SIDES)}${editing?'':button('go','drills','I’m a coach. Take me to the drills.',{cls:'plain wide'})}`}},
+  {label:'About you',sum:p=>[p.name,p.grad&&'Class of '+p.grad,p.throws&&'throws '+named(SIDES,p.throws).toLowerCase()],title:'About you',ok:()=>a.grad&&a.throws,
+    body:()=>{const y=+dayOf().slice(0,4)+(+dayOf().slice(5,7)>6?1:0);return`<h2>First name</h2><input id="name" value="${esc(a.name)}" maxlength="20" autocomplete="off" aria-label="First name"><h2>Graduation year</h2>${row('grad',[0,1,2,3,4].map(n=>[y+n,y+n]))}<h2>Bats</h2>${row('bats',[...SIDES,['S','Switch']])}<h2>Throws</h2>${row('throws',SIDES)}`}},
   {label:'Positions',sum:p=>[...p.positions,p.pitches&&!p.positions.includes('P')&&'also pitches'],title:'Where do you play?',text:'Tap your main spot, then your second one. Tap again to clear.',ok:()=>a.positions.length&&a.pitches!==undefined,
     body:()=>`${field()}<p class="soft" style="text-align:center">${a.positions.length?`Main: <b style="color:var(--accent)">${a.positions[0]}</b>${a.positions[1]?`, second: <b>${a.positions[1]}</b>`:''}`:'Nothing picked yet'}</p>${a.positions.some(p=>LATER.includes(p))?note('Outfield and pitching drills aren’t ready yet. You’ll get everything else.'):''}<h2>Do you pitch?</h2>${row('pitches',YESNO)}${a.pitches&&a.positions.includes('C')?note('Pitching and catching are both hard on your arm. Talk to your coach about how much of each you should do.'):''}`},
   {label:'Season',sum:p=>[named(SEASONS,p.season)],title:'What time of year is it for you?',text:'More building in the off-season, more staying fresh once games start.',ok:()=>a.season,
@@ -60,16 +61,20 @@ const STEPS=[
 const filled=()=>metricsFor(a).filter(k=>String(a.numbers[k]??'').trim())
 const badNumber=()=>filled().map(k=>numberProblem(k,a.numbers[k])).find(Boolean)
 
+export const startPage=()=>({
+  view:`<h1>Let’s build your plan</h1><div class="stk">${button('go','import','Existing user',{cls:'alt'})}${button('go','setup','New user',{cls:'go'})}</div>`,
+  foot:''
+})
 export function setupPage(){
   const s=STEPS[step]
   if(editing)return{
-    view:`<h1>${s.label}</h1>${step?`<p class="soft">${s.text}</p>`:''}<div style="margin-top:18px">${s.body()}</div>`,
+    view:`<h1>${s.label}</h1>${s.text?`<p class="soft">${s.text}</p>`:''}<div style="margin-top:18px">${s.body()}</div>`,
     foot:`${button('step',-1,'Cancel',{cls:'alt'})}${button('step',1,'Save',{cls:'go',off:!s.ok()})}`
   }
   return{
     head:`<div class="bar" role="progressbar" aria-label="Setup" aria-valuemin="1" aria-valuenow="${step+1}" aria-valuemax="${STEPS.length}"><i style="width:${100*(step+1)/STEPS.length}%"></i></div>`,
-    view:`<h1>${s.title}</h1><p class="soft">${s.text}</p><div style="margin-top:18px">${s.body()}</div>`,
-    foot:`${step?button('step',-1,'Back',{cls:'alt'}):''}${button('step',1,step===STEPS.length-1?'Build my week':'Next',{cls:'go',off:!s.ok()})}`
+    view:`<h1>${s.title}</h1>${s.text?`<p class="soft">${s.text}</p>`:''}<div style="margin-top:18px">${s.body()}</div>`,
+    foot:`${button('step',-1,'Back',{cls:'alt'})}${button('step',1,step===STEPS.length-1?'Build my week':'Next',{cls:'go',off:!s.ok()})}`
   }
 }
 
@@ -95,7 +100,7 @@ export const setupActions=({redraw,finish,cancel})=>{
     spot:change(p=>{const i=a.positions.indexOf(p);i>=0?a.positions.splice(i,1):a.positions.length<2?a.positions.push(p):a.positions[1]=p;if(a.positions.includes('P'))a.pitches=true}),
     step:v=>{
       if(+v>0&&(editing||step===STEPS.length-1)){finish(answers());return}
-      if(editing)return cancel()
+      if(editing||+v<0&&!step)return cancel()
       step+=+v;keep();redraw(true)
     },
   }

@@ -7,7 +7,7 @@ import{overLimit}from'./planner.js'
 import{readAll}from'./records.js'
 import{NAME,openStore}from'./store.js'
 import{backupPage,backupStatus,importPage,logOutSheet,settingsActions,settingsPage}from'./settings.js'
-import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage}from'./setup.js'
+import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage,setupStarted,startPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
 import{lookSheet,sessionSheet,skillSheet,todayPage}from'./today.js'
 import{$,button,closeSheet,esc,page,sheet}from'./ui.js'
@@ -17,9 +17,9 @@ import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInpu
 let store=openStore()
 const state=()=>readAll(store.records)
 let screen='today',syncProblem=''
-const PAGES={setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
+const PAGES={start:startPage,setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
 const redraw=fresh=>page(PAGES[screen](),fresh)
-const home=()=>!store.records.profile?'setup':!store.records.plan?'week':'today'
+const home=()=>!store.records.profile?setupStarted()?'setup':'start':!store.records.plan?'week':'today'
 function show(next){
   if(next==='home')next=home()
   if(next==='setup')openSetup()
@@ -72,13 +72,13 @@ const ACTIONS={
   logOutYes:logOut,backUp:()=>{closeSheet();show('settings')},
   ...metricsActions({state,save,redraw}),
   ...eventActions({redraw,from:()=>screen==='setup'?setupEvents:{list:()=>state().events,athlete:()=>store.records.profile,save:(key,e)=>save({[key]:e})}}),
-  ...setupActions({redraw,cancel:()=>show('profile'),finish:records=>{const next=store.records.profile?'profile':'week';if(save(records)){dropDraft();show(next)}}}),
+  ...setupActions({redraw,cancel:()=>show(store.records.profile?'profile':'start'),finish:records=>{const next=store.records.profile?'profile':'week';if(save(records)){dropDraft();show(next)}}}),
   ...settingsActions({
     done:()=>screen==='settings'?redraw():show('home'),
     connect:async(repo,token)=>{
       const why=await store.connect(repo,token)
       if(why||screen!=='import'||store.records.profile)return why
-      store.disconnect();return'We couldn’t find any training there. Check the token, or go back and start as a new athlete.'
+      store.disconnect();return'We couldn’t find any training there. Check the repo and token, or go back and start as a new user.'
     },
     disconnect:()=>{store.disconnect();syncProblem='';redraw()}
   }),

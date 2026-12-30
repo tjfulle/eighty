@@ -32,6 +32,16 @@ test('pain stops throwing, catching and infield until he says it’s good',()=>{
 test('not cleared means no throwing',()=>assert.equal(armLimit(setup({cleared:false}),START).max,0))
 test('someone who hasn’t been throwing builds up first',()=>assert.match(armLimit(setup({throwDays:1}),START).why,/Build up/))
 test('a hard throwing day leaves only easy throwing after it that day',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'));assert.ok(planDay(s,START).items.every(q=>armOf(s,q)<2))})
+test('full throwing and hitting only go on days with room, one at a time',()=>{
+  const s=setup(),easy=['easy-throw','quick-tee'],full=[]
+  for(let i=0;i<28;i++){
+    const d=addDays(START,i),p=planDay(s,d),main=p.items.filter(q=>!['throwing','hitting'].includes(q.routine.skill)),big=p.items.filter(q=>['throwing','hitting'].includes(q.routine.skill)&&!easy.includes(q.routine.id))
+    assert.ok(big.length<=1);if(big.length){full.push(big[0].routine.skill);assert.ok(main.reduce((t,q)=>t+q.routine.min,0)<=50,ids(p).join());assert.ok(s.profile.days[i%7])}
+    assert.ok(p.items.reduce((t,q)=>t+q.routine.min,0)<=95,ids(p).join())
+    for(const q of p.items)s.sessions.push(session(s,d,q.routine.id))
+  }
+  assert.ok(full.filter(k=>k==='throwing').length>=3&&full.filter(k=>k==='hitting').length>=4,full.join())
+})
 test('two hard sessions in one day use up the week',()=>{const s=setup();s.sessions.push(session(s,START,'infield-b'),session(s,START,'full-throw'));assert.equal(armLimit(s,addDays(START,3)).max,1)})
 test('the days around a big event',()=>{
   const s=setup(),day=addDays(START,12);s.events=[event(day,{len:2})]

@@ -70,13 +70,17 @@ function fromPlan(c){
   for(const q of owed.filter(q=>q.d<i)){const late=pick(q,`Missed on ${DAYS[q.d]}`);if(late.length&&legsReady(c,late[0].routine))return late}
   return[]
 }
-// Short throwing and hitting most days, with a full one now and then.
+// Short throwing and hitting most days. A full one now and then, on a day with room for it, and only one a day.
+const FULL_DAY=80
 function daily(items,c){
-  const{plan,sessions,thisWeek,today,routines,day,of}=c
+  const{plan,profile,sessions,thisWeek,today,routines,day,of}=c,easy=plan.daily.map(d=>d.easy)
+  const planned=[...items.map(q=>q.routine),...today.filter(s=>!easy.includes(s.routine)).map(s=>routines[s.routine]).filter(Boolean)]
+  let room=profile.days[weekday(day)]?FULL_DAY-planned.reduce((t,r)=>t+r.min,0):0
   const extra=plan.daily.filter(d=>!today.some(s=>s.skill===d.skill)&&!items.some(q=>q.routine.skill===d.skill)).flatMap(d=>{
     const full=s=>s.skill===d.skill&&s.routine!==d.easy,last=sessions.filter(full).at(-1)
     const thrown=d.skill==='throwing'&&(items.some(q=>of(q.routine).arm)||today.some(s=>s.arm))
-    const due=thisWeek.filter(full).length<d.perWeek&&(!last||daysBetween(last.day,day)>=2)&&!thrown
+    const due=thisWeek.filter(full).length<d.perWeek&&(!last||daysBetween(last.day,day)>=2)&&!thrown&&room>=Math.max(...d.full.map(id=>routines[id]?.min||0))
+    if(due)room=0
     const r=c.choose(due?{skill:d.skill,routine:d.full.map(id=>routines[id]).filter(Boolean).sort((a,b)=>lastAt(sessions,a.id)-lastAt(sessions,b.id))[0]?.id}:{skill:d.skill,routine:d.easy})
     return r?[suggest({skill:d.skill,easy:d.easy},r)]:[]
   })

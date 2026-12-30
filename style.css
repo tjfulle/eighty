@@ -78,3 +78,7 @@ a{color:var(--accent)}#foot>.alt:first-child:nth-last-child(2):has(+.alt),#foot>
 .dr{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:4px 0}.dr button:first-child{flex:1;text-align:left;padding:8px 0;font-weight:600}.dr small{display:block;color:var(--soft);font-size:14px;font-weight:400}.dr button:not(:first-child){min-width:44px;padding:8px;font-size:20px;line-height:1;color:var(--soft)}.dr .plus{background:var(--raise);color:var(--accent)!important}.dr :disabled{opacity:.25}
 .sum{flex:1;font-weight:600;line-height:1.25;align-self:center}.sum small{display:block;font-weight:400;color:var(--soft)}#foot .sum~.go{flex:0 1 110px}
 textarea{font:inherit;color:inherit;width:100%;border:0;border-radius:12px;background:var(--raise);padding:12px 14px;resize:vertical}.btn{display:grid;place-items:center;text-decoration:none;color:var(--ink)}#foot>.alt:only-child{flex:1}dialog .seg button{padding-inline:2px}.plain.wide{margin-top:26px}
+
+.top{display:flex;align-items:center;justify-content:space-between}.me{background:var(--card);border-radius:50%;width:46px;padding:0;display:grid;place-items:center}
+#menu{inset:calc(66px + env(safe-area-inset-top)) max(18px,50vw - 212px) auto auto;margin:0;border:1px solid var(--line);border-radius:16px;background:var(--raise);color:var(--ink);padding:6px}#menu button{display:block;min-width:160px;text-align:left;font-weight:600}
+.today>.icon{align-self:center;color:var(--soft)}

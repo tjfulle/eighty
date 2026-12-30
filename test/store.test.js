@@ -1,11 +1,11 @@
 import test from'node:test'
 import assert from'node:assert/strict'
-import{openStore}from'../src/store.js'
+import{WHICH_REPO,openStore}from'../src/store.js'
 
 const b64=t=>Buffer.from(t).toString('base64'),session=n=>({at:n,day:'2027-01-04',n:'Strength A',did:[{drill:'back-squat',sets:[{w:200+n,r:5}]}]})
 function device(limit=Infinity){const m=new Map();return{m,getItem:k=>m.get(k)??null,setItem:(k,v)=>{if(v.length>limit)throw new Error('full');m.set(k,v)}}}
 function gitHub(start){
-  const repo={text:start?JSON.stringify(start):null,sha:start?'v0':undefined,writes:0,down:false,before:null}
+  const repo={text:start?JSON.stringify(start):null,sha:start?'v0':undefined,writes:0,down:false,before:null,reach:['t/log']}
   const answer=(status,body)=>({ok:status<300,status,json:async()=>body})
   repo.fetch=async(url,{method,body}={})=>{
     if(repo.down)throw new Error('offline')
@@ -14,6 +14,7 @@ function gitHub(start){
       const q=JSON.parse(body);if(q.sha!==repo.sha)return answer(409)
       repo.text=Buffer.from(q.content,'base64').toString();repo.sha='v'+ ++repo.writes;return answer(200,{content:{sha:repo.sha}})
     }
+    if(url.includes('/user/repos'))return answer(200,repo.reach.map(full_name=>({full_name})))
     return url.endsWith('/contents/')?answer(200,repo.text?[{name:'db.json',sha:repo.sha}]:[]):answer(200,{content:b64(repo.text)})
   }
   repo.data=()=>JSON.parse(repo.text)
@@ -31,8 +32,37 @@ test('two devices end up with the same records',async()=>{
 })
 test('work done offline survives a restart and goes up later',async()=>{
   const repo=gitHub(),disk=device();let phone=open(repo,disk);await phone.connect('t/log','k')
-  repo.down=true;phone.put('s-1',session(1));assert.match(await phone.syncNow(),/try again/)
+  repo.down=true;phone.put('s-1',session(1));assert.match(await phone.syncNow(),/Couldn’t reach GitHub/)
   phone=open(repo,disk);repo.down=false;assert.equal(await phone.syncNow(),'');assert.ok(repo.data()['s-1'])
+})
+test('a disconnected device keeps its records, stops syncing and can connect again',async()=>{
+  const repo=gitHub(),a=open(repo);a.put('s-1',session(1));await a.connect('t/log','k');a.disconnect()
+  a.put('s-2',session(2));assert.equal(await a.syncNow(),'');assert.ok(a.records['s-1']&&!repo.data()['s-2'])
+  assert.equal(await a.connect('t/log','k'),'');assert.ok(repo.data()['s-2'])
+})
+test('a token alone finds its repo and brings an athlete to a new device',async()=>{
+  const repo=gitHub(),old=open(repo),fresh=open(repo);old.put('s-1',session(1));await old.connect('t/log','k')
+  assert.equal(await fresh.connect('','k'),'');assert.equal(fresh.sync.repo,'t/log');assert.deepEqual(fresh.records,old.records)
+  for(const reach of[[],['t/log','t/other']]){repo.reach=reach;const lost=open(repo);assert.equal(await lost.connect('','k'),WHICH_REPO);assert.ok(!lost.sync.token)}
+})
+test('drills saved before importing join the athlete who comes in',async()=>{
+  const repo=gitHub({meta:{v:1,athlete:'athlete-9'},profile:{days:[0,0,0,0,0,0,0]}}),a=open(repo);a.put('r-mine',{id:'mine'})
+  assert.equal(await a.connect('','k'),'');assert.equal(a.records.meta.athlete,'athlete-9');assert.equal(repo.data().meta.athlete,'athlete-9');assert.ok(repo.data()['r-mine']);assert.deepEqual(a.sync.dirty,{})
+})
+test('connecting an empty device to an empty repo writes nothing',async()=>{const repo=gitHub();assert.equal(await open(repo).connect('','k'),'');assert.equal(repo.writes,0)})
+test('a new token for the same repo doesn’t bring back old copies',async()=>{
+  const repo=gitHub(),phone=open(repo),laptop=open(repo);phone.put('s-1',session(1));phone.put('s-2',session(2));await phone.connect('t/log','k');await laptop.connect('t/log','k')
+  phone.disconnect();phone.put('s-3',session(3));laptop.put('s-1',null);laptop.put('s-2',session(9));await laptop.syncNow()
+  assert.equal(await phone.connect('T/Log','k2'),'');assert.ok(!repo.data()['s-1']);assert.deepEqual(repo.data()['s-2'],session(9));assert.ok(repo.data()['s-3'])
+})
+test('a repo that was emptied is filled again',async()=>{
+  const repo=gitHub(),a=open(repo);a.put('s-1',session(1));await a.connect('t/log','k');a.disconnect();repo.text=null;repo.sha=undefined
+  assert.equal(await a.connect('t/log','k'),'');assert.ok(repo.data()['s-1'])
+})
+test('switching repos during an upload sends everything to the new one',async()=>{
+  const one=gitHub(),two=gitHub(),a=openStore({storage:device(),newId:()=>'athlete-1',fetch:(url,o)=>(url.includes('t/one')?one:two).fetch(url,o)})
+  a.put('s-1',session(1));await a.connect('t/one','k');a.put('s-2',session(2));const busy=a.syncNow();a.disconnect()
+  assert.equal(await a.connect('t/two','k'),'');await busy;assert.ok(two.data()['s-1']&&two.data()['s-2'])
 })
 test('someone else saving first is merged, not overwritten',async()=>{
   const repo=gitHub(),a=open(repo),b=open(repo);a.put('s-1',session(1));await a.connect('t/log','k');await b.connect('t/log','k')
@@ -47,8 +77,8 @@ test('a change made while syncing isn’t lost',async()=>{
 })
 test('refuses another app’s file, a newer file and another athlete’s, and changes none of them',async()=>{
   for(const[start,why]of[[{'s-x':{ts:1,c:'speed',s:'A',data:{}}},/another app/],[{meta:{v:99,athlete:'athlete-1'},'s-1':{}},/newer version/],[{meta:{v:1,athlete:'someone'},'s-1':session(1)},/different athlete/]]){
-    const repo=gitHub(start),a=open(repo),was=repo.text;a.put('s-9',session(9))
-    assert.match(await a.connect('t/log','k'),why);assert.equal(repo.text,was);assert.equal(repo.writes,0);assert.deepEqual(Object.keys(a.records).sort(),['meta','s-9']);assert.ok(!a.sync.token)
+    const repo=gitHub(start),a=open(repo),was=repo.text;a.put('profile',{days:[0,0,0,0,0,0,0]});a.put('s-9',session(9))
+    assert.match(await a.connect('t/log','k'),why);assert.equal(repo.text,was);assert.equal(repo.writes,0);assert.deepEqual(Object.keys(a.records).sort(),['meta','profile','s-9']);assert.ok(!a.sync.token)
   }
 })
 test('records this version doesn’t know are carried along',async()=>{

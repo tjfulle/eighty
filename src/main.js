@@ -4,21 +4,22 @@ import{dayOf}from'./days.js'
 import{overLimit}from'./planner.js'
 import{readAll}from'./records.js'
 import{openStore}from'./store.js'
-import{dropDraft,openSetup,setupActions,setupInput,setupLeftField,setupPage}from'./setup.js'
+import{backupPage,backupStatus,importPage,settingsActions,settingsPage}from'./settings.js'
+import{dropDraft,openSection,openSetup,profilePage,setupActions,setupInput,setupLeftField,setupPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
 import{lookSheet,sessionSheet,skillSheet,todayPage}from'./today.js'
-import{button,closeSheet,esc,page,sheet}from'./ui.js'
+import{$,button,closeSheet,esc,page,sheet}from'./ui.js'
 import{openWeek,weekActions,weekPage}from'./week.js'
 import{current,resumeWorkout,startWorkout,workoutActions,workoutInput,workoutPage}from'./workout.js'
 
 const store=openStore(),state=()=>readAll(store.records)
-let screen='today'
-const PAGES={setup:setupPage,week:weekPage,today:()=>todayPage(state()),workout:workoutPage,drills:drillsPage,build:buildPage}
+let screen='today',syncProblem=''
+const PAGES={setup:setupPage,profile:()=>profilePage(store.records.profile),week:weekPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
 const redraw=fresh=>page(PAGES[screen](),fresh)
 const home=()=>!store.records.profile?'setup':!store.records.plan?'week':'today'
 function show(next){
   if(next==='home')next=home()
-  if(next==='setup')openSetup(store.records.profile)
+  if(next==='setup')openSetup()
   if(next==='week')openWeek(state())
   if(next==='drills'||next==='build')openDrills(state())
   if(next==='workout')resumeWorkout(state())
@@ -27,14 +28,24 @@ function show(next){
 const problem=text=>sheet(`<h1>That didn’t save</h1><p class="soft">${esc(text)}</p><div class="stk">${button('close','','OK',{cls:'go'})}</div>`)
 /** Stores records by key. False, with the reason on screen, if it couldn't. */
 function save(records){
-  try{for(const k in records)store.put(k,records[k]);return true}
+  try{for(const k in records)store.put(k,records[k]);sync();return true}
   catch(e){problem(e.message);return false}
+}
+
+async function sync(){
+  const why=await store.syncNow()
+  if(!store.sync.token)return
+  syncProblem=why
+  // Something saved during the last upload still has to go up.
+  if(!syncProblem&&Object.keys(store.sync.dirty).length)return sync()
+  // Redrawing would close an open menu.
+  if((screen==='today'||screen==='settings')&&!$('#menu:popover-open'))redraw()
 }
 
 let waiting
 const begin=v=>{const[id,light]=v.split(':'),s=state();startWorkout(s,s.routines[id],!!light);closeSheet();show('workout')}
 const ACTIONS={
-  close:closeSheet,go:show,resume:()=>show('workout'),
+  close:closeSheet,go:show,section:i=>{openSection(store.records.profile,+i);screen='setup';redraw(true)},resume:()=>show('workout'),
   skill:v=>skillSheet(state(),v),look:v=>lookSheet(state(),v),session:v=>sessionSheet(state(),v),
   start:v=>{
     // Every way into a workout comes through here, so none gets past the arm rules.
@@ -46,8 +57,17 @@ const ACTIONS={
   resumeOld:()=>{closeSheet();show('workout')},startNew:()=>{ACTIONS.discardYes();begin(waiting)},
   arm:v=>{if(save({['a-'+Date.now()]:{at:Date.now(),day:dayOf(),v}}))redraw()},
   drop:v=>{if(save({[v]:null})){closeSheet();redraw()}},
-  ...setupActions({redraw,cancel:()=>show('home'),finish:records=>{if(save(records)){dropDraft();show('week')}}}),
-  ...weekActions({redraw,leave:()=>show(store.records.plan?'today':'setup'),save:plan=>{if(save({plan}))show('today')}}),
+  ...setupActions({redraw,cancel:()=>show('profile'),finish:records=>{const next=store.records.profile?'profile':'week';if(save(records)){dropDraft();show(next)}}}),
+  ...settingsActions({
+    done:()=>screen==='settings'?redraw():show('home'),
+    connect:async(repo,token)=>{
+      const why=await store.connect(repo,token)
+      if(why||screen!=='import'||store.records.profile)return why
+      store.disconnect();return'We couldn’t find any training there. Check the token, or go back and start as a new athlete.'
+    },
+    disconnect:()=>{store.disconnect();syncProblem='';redraw()}
+  }),
+  ...weekActions({redraw,leave:()=>show(store.records.plan?'today':'profile'),save:plan=>{const first=!store.records.plan;if(save({plan}))show(first&&!store.sync.token?'backup':'today')}}),
   ...builderActions({redraw,save,show,fresh:state,base:()=>location.origin+location.pathname}),
   ...workoutActions({redraw,leave:()=>show('today'),save:record=>save({['s-'+record.at.toString(36)]:record}),
     // The routine keeps the same choices, with this one first.
@@ -67,8 +87,9 @@ async function stayAwake(){
   else if(!awake||awake.released)awake=await navigator.wakeLock?.request('screen').catch(()=>null)
 }
 document.addEventListener('visibilitychange',stayAwake)
-// A phone left open overnight should wake up on the right day.
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&screen==='today')redraw()})
+// Coming back to the app shows the right day and syncs.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(screen==='today')redraw();sync()}})
+addEventListener('online',sync)
 
 // A shared routine is offered once, and the link is cleaned up so a refresh doesn't ask again.
 function openLink(){
@@ -78,4 +99,4 @@ function openLink(){
   if(!offerShared(state(),hash)&&hash.startsWith('#routine='))sheet(`<h1>That link didn’t work</h1><p class="soft">Part of it may be missing. Ask for it again.</p><div class="stk">${button('close','','OK',{cls:'go'})}</div>`)
 }
 addEventListener('hashchange',openLink)
-show('home');openLink()
+show('home');openLink();sync()

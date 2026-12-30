@@ -20,7 +20,7 @@ export function weekPage(){
     view:`<h1>${name?esc(name)+'’s week':'Your week'}</h1><p class="soft">Tap a workout to move it. Tap + to add one.</p>${wrong.length?note(wrong.map(esc).join('<br>')):''}
     ${week.week.map((list,i)=>`<section class="day"><div><b>${DAYS[i]}</b><span class="soft small">${list.length?list.reduce((t,e)=>t+minutes(e,i),0)+' min':daily?'Easy day':'Rest'}</span>${button('addTo',i,'+',{aria:'Add to '+DAYS[i]})}</div>${list.map((e,n)=>button('openEntry',i+':'+n,`<i></i>${esc(nameOf(e))}<span>${minutes(e,i)} min</span>`,{cls:'w '+color(e)})).join('')}</section>`).join('')}
     ${week.daily.length?note('Every day: 10–15 minutes of throwing and hitting. The app picks the easy or the full one, and your arm rules always come first.'):''}
-    ${fresh?'':button('rebuild','','Build a new week from my answers',{cls:'alt wide'})}`,
+    ${fresh?'':button('rebuild','','Build a new week from my profile',{cls:'alt wide'})}`,
     foot:`${button('leaveWeek','','Back',{cls:'alt'})}${button('saveWeek','','Use this week',{cls:'go'})}`
   }
 }

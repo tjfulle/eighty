@@ -13,7 +13,7 @@ function askArm({sessions,checks},day){
   return hard&&daysBetween(hard.day,day)<=2&&![...checks,...sessions.filter(s=>s.feel)].some(c=>c.day>hard.day)
 }
 const about=r=>[r.focus&&r.focus.replace(/\.$/,''),r.min&&`about ${r.min} min`].filter(Boolean).map(esc).join(', ')
-export function todayPage(s){
+export function todayPage(s,backup){
   const day=dayOf(),{items,done,notes}=planDay(s,day),going=current(),[first,...rest]=going?[null,...items.filter(q=>q.routine?.id!==going.routine)]:items,tests=notes.find(n=>n.tests),hurt=armFeel(s,day)==='pain'
   const go=(q,label,cls)=>button('start',q.routine.id+(q.light?':light':''),label,{cls})
   const hero=going?`<p class="soft">In progress</p><h1>${esc(going.n)}</h1></div>${button('resume','','Resume workout',{cls:'go'})}`
@@ -21,15 +21,15 @@ export function todayPage(s){
     :first.event?`<p class="soft">Today</p><h1>${esc(first.event.n)}</h1><p class="soft">${esc(first.why)}</p></div>`
     :`<p class="soft">${esc(first.why||'Suggested')}</p><h1>${first.light?'Light ':''}${esc(first.routine.n)}</h1><p class="soft">${about(first.routine)}</p></div>${go(first,'Start workout','go')}${button('look',first.routine.id,'See what’s in it',{cls:'plain'})}`
   return{
-    view:`<p class="soft">${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</p>
-    ${hurt?note(`You logged arm pain, so there’s no throwing. Tell your parents or coach.<br>${button('arm','good','It feels good now',{cls:'alt'})}`,true):askArm(s,day)?`<div class="note"><b>How does your arm feel?</b><br>You threw hard recently, and soreness can show up late.${feelButtons('arm')}</div>`:''}
+    head:`<div class="top"><span class="soft">${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</span><button type="button" class="me" popovertarget="menu" aria-label="Your menu">${icon('user')}</button></div><div id="menu" popover>${button('go','profile','Profile')}${button('go','settings','Settings')}</div>`,
+    view:`${hurt?note(`You logged arm pain, so there’s no throwing. Tell your parents or coach.<br>${button('arm','good','It feels good now',{cls:'alt'})}`,true):askArm(s,day)?`<div class="note"><b>How does your arm feel?</b><br>You threw hard recently, and soreness can show up late.${feelButtons('arm')}</div>`:''}
     <section class="hero"><div>${hero}</section>
     ${rest.length?`<h2>${first||going?'Then':'Today'}</h2>${rest.map(q=>button('look',q.routine.id+(q.light?':light':''),`<b>${q.light?'Light ':''}${esc(q.routine.n)}<small>${esc(q.why||q.routine.focus||'')}</small></b><span class="soft">${q.routine.min} min</span>`,{cls:'today'})).join('')}`:''}
     ${notes.filter(n=>n.text&&!hurt).map(n=>note(esc(n.text))).join('')}${tests?note(`${tests.days} days to go. Practice what they’ll test: ${tests.tests.map(k=>METRICS[k].n.toLowerCase()).join(', ')}.`):''}
     <h2>Or pick one</h2><div class="tiles">${SKILLS.map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>d.skill===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
     ${done.length?`<h2>Done today</h2>${done.map(d=>button('session',d.key,`<b>${esc(d.n)}<small>${d.did.length?`${d.did.length} drill${d.did.length===1?'':'s'}`:''}</small></b><span class="soft">${d.min?d.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
-    <p class="soft small" style="margin-top:26px">Prototype. Everything is saved on this device only.</p>`,
-    foot:`${button('go','setup','Answers',{cls:'alt'})}${button('go','week','Week',{cls:'alt'})}${button('go','drills','Drills',{cls:'alt'})}`
+    <p class="soft small" style="margin-top:26px">Prototype. ${esc(backup)}</p>`,
+    foot:`${button('go','week','Week',{cls:'alt'})}${button('go','drills','Drills',{cls:'alt'})}`
   }
 }
 

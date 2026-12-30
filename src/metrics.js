@@ -33,7 +33,7 @@ export function progressPage(state){
   return{
     head:topBar(dayOf(),state.profile.photo),
     view:`<h1>Progress</h1><p class="soft">${week.length} workout${week.length===1?'':'s'}${mins?`, ${mins} min`:''} this week</p>
-    <h2>Test numbers</h2><p class="soft">Tap one to add a new number.</p>${tested.map(k=>plot('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
+    ${tested.map(k=>plot('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
     <h2>In your workouts</h2>${work.length?(allWork?work:work.slice(0,FEW)).map(q=>plot('trend',q.id,q,q.list)).join('')+(work.length>FEW&&!allWork?button('allWork','',`Show all ${work.length}`,{cls:'alt wide'}):''):'<p class="soft">Lifts and anything you count show up here once you log them.</p>'}
     <h2>Log</h2>${sessions.length?sessions.toReversed().slice(0,shownLog).map(s=>button('session',s.key,`<b>${esc(s.n)}<small>${shortDay(s.day)}</small></b><span class="soft">${s.min?s.min+' min':''}</span>`,{cls:'today'})).join('')+(sessions.length>shownLog?button('logMore','','Show more',{cls:'alt wide'}):''):'<p class="soft">Finished workouts are listed here.</p>'}`,
     foot:tabs('progress')

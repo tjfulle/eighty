@@ -18,7 +18,8 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/metrics.js` | test numbers and how they've changed |
 | `src/events.js` | showcases, tryouts and games |
 | `src/settings.js` | connecting the device to the GitHub repo, as a new athlete or an existing one, and logging out |
-| `src/today.js` | the front page |
+| `src/today.js` | the front page, and swapping today's workout |
+| `src/art.js` | the pictures on the front page |
 | `src/builder.js` | the drill library, and building a routine |
 | `src/share.js` | a routine as a link, and checking one that comes in |
 | `src/workout.js` | a workout in progress, and finishing it |

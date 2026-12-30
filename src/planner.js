@@ -166,10 +166,10 @@ export const KINDS=Object.keys(SKILLS)
 /** The kind an entry belongs to. Routines he built, and things like recovery, have none. */
 export const kindOf=(entry,routines)=>routines[entry.routine]?.mine?undefined:KINDS.find(k=>SKILLS[k].includes(entry.skill||routines[entry.routine]?.skill))
 export const hasKind=(day,kind,routines)=>day.some(e=>kindOf(e,routines)===kind)
-/** The week with one kind on one day turned on or off, and everything else left alone. Versions take turns through the week, unless `id` says which one goes there. */
-export function toggleKind(week,i,kind,{routines},id){
+/** The week with one kind on one day turned on or off, and everything else left alone. Versions take turns through the week. */
+export function toggleKind(week,i,kind,{routines}){
   const used=id=>week.flat().filter(e=>(e.routine||e.skill)===id).length,least=(...ids)=>ids.sort((a,b)=>used(a)-used(b))[0]
-  const entries=id?[{routine:id}]:hasKind(week[i],kind,routines)?[]:{
+  const entries=hasKind(week[i],kind,routines)?[]:{
     speed:()=>[{routine:least('speed-1','speed-2')}],
     strength:()=>[{routine:least('strength-a','strength-b')}]
   }[kind]?.()||[{skill:kind}]

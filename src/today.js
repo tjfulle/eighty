@@ -1,7 +1,9 @@
 // The front page: what to do next, everything else he could do, and what he's done today.
-import{dayOf,daysBetween}from'./days.js'
-import{POSITION_WORK,armFeel,easierThan,overLimit,planDay,positionSkills}from'./planner.js'
+import{art}from'./art.js'
+import{addDays,dayOf,daysBetween,weekStart}from'./days.js'
+import{KINDS,POSITION_WORK,armFeel,easierThan,kindOf,overLimit,planDay,positionSkills}from'./planner.js'
 import{METRICS}from'./records.js'
+import{NAME}from'./store.js'
 import{button,comingSoon,esc,icon,note,sheet,shortDay}from'./ui.js'
 import{current,feelButtons,setsText}from'./workout.js'
 
@@ -12,40 +14,81 @@ function askArm({sessions,checks},day){
   return hard&&daysBetween(hard.day,day)<=2&&![...checks,...sessions.filter(s=>s.feel)].some(c=>c.day>hard.day)
 }
 const about=r=>[r.focus&&r.focus.replace(/\.$/,''),r.min&&`about ${r.min} min`].filter(Boolean).map(esc).join(', ')
+const skillOf=q=>q.skill==='agility'?'speed':q.skill,nameOf=skill=>SKILLS.find(k=>k[0]===skill)?.[1]
+
+// ---------- Today's workouts, with the ones he swapped ----------
+const KEPT=NAME+'-today'
+let swaps={}
+try{swaps=JSON.parse(localStorage.getItem(KEPT))||{}}catch{/* start clean */}
+/** Does this workout instead of the planned one of its skill, just for today. */
+export function swapToday(routine){
+  swaps={day:dayOf(),by:{...(swaps.day===dayOf()&&swaps.by),[routine.skill]:routine.id}}
+  try{localStorage.setItem(KEPT,JSON.stringify(swaps))}catch{/* still on screen */}
+}
+const usable=r=>r&&r.items.length&&!r.hidden
+function planToday(s,day){
+  const plan=planDay(s,day),by=swaps.day===day?swaps.by:{}
+  return{...plan,items:plan.items.map(q=>{const r=q.routine&&!q.routine.mine&&s.routines[by[q.routine.skill]];return usable(r)&&!overLimit(s,day,r)?{...q,routine:r,why:'Your pick'}:q})}
+}
+const versions=(s,skill)=>Object.values(s.routines).filter(r=>r.skill===skill&&!r.event&&!r.checklist&&usable(r))
+const id=q=>q.routine.id+(q.light?':light':'')
+
+// ---------- The week, and what he did on one day ----------
+let back=0
+function weekPanel({sessions,plan,routines},today){
+  const first=addDays(weekStart(today),-7*back),days=Array.from({length:7},(_,i)=>addDays(first,i)),on=day=>[...new Set(sessions.filter(q=>q.day===day).map(skillOf))]
+  const rows=KINDS.map(k=>[k,days.filter(d=>on(d).includes(k)).length,plan.week.filter(d=>d.some(e=>kindOf(e,routines)===k)).length]).filter(([,done,goal])=>done||goal)
+  return`<div class="weekhead"><h2>${back?'Week of '+shortDay(first,{month:'short',day:'numeric'}):'This week'}</h2>${button('weekBack',1,'‹',{aria:'Week before'})}${button('weekBack',-1,'›',{aria:'Week after',off:!back})}</div>
+  <div class="strip">${days.map((d,i)=>button('day',d,`<span>${'MTWTFSS'[i]}<b>${+d.slice(8)}</b></span><div>${on(d).map(k=>icon(SKILLS.find(q=>q[0]===k)?.[2])).join('')}</div>`,{off:d>today,cls:d===today?'now':'',aria:`${shortDay(d)}: ${on(d).map(nameOf).join(', ')||'nothing logged'}`})).join('')}</div>
+  <ul class="wk">${rows.map(([k,done,goal])=>`<li><span>${nameOf(k)}</span><span class="track"><i style="width:${Math.min(100,100*done/(goal||1))}%"></i></span><span>${done} of ${goal}</span></li>`).join('')}</ul>`
+}
+export const weekBack=by=>{back=Math.max(0,back+by)}
+export function daySheet(s,day){
+  const list=s.sessions.filter(q=>q.day===day)
+  sheet(`<h1>${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</h1>${list.length?`<div class="big" style="margin-top:14px">${list.map(q=>button('session',q.key,`${esc(q.n)}<small>${[q.min&&q.min+' min',q.did.length&&`${q.did.length} drill${q.did.length===1?'':'s'}`].filter(Boolean).join(', ')}</small>`)).join('')}</div>`:'<p class="soft">Nothing logged.</p>'}<div class="stk">${button('close','','Close',{cls:'alt'})}</div>`)
+}
+
 export function todayPage(s,backup){
-  const day=dayOf(),{items,done,notes}=planDay(s,day),going=current(),[first,...rest]=going?[null,...items.filter(q=>q.routine?.id!==going.routine&&!(q.routine?.choice&&q.routine.skill===going.skill))]:items,tests=notes.find(n=>n.tests),hurt=armFeel(s,day)==='pain'
-  const go=(q,label,cls)=>button('start',q.routine.id+(q.light?':light':''),label,{cls})
-  const hero=going?`<p class="soft">In progress</p><h1>${esc(going.n)}</h1></div>${button('resume','','Resume workout',{cls:'go'})}`
-    :!first?`<h1>${done.length?'Done for today':'Rest day'}</h1><p class="soft">${done.length?`${done.length} workout${done.length===1?'':'s'}${done.some(d=>d.min)?', '+done.reduce((t,d)=>t+(d.min||0),0)+' min':''}`:'Nothing planned.'}</p></div>`
-    :first.event?`<p class="soft">Today</p><h1>${esc(first.event.n)}</h1><p class="soft">${esc(first.why)}</p></div>`
-    :`<p class="soft">${esc(first.why||'Suggested')}</p><h1>${first.light?'Light ':''}${esc(first.routine.n)}</h1><p class="soft">${about(first.routine)}</p></div>${first.routine.choice?button('skill',first.routine.skill,'Choose a workout',{cls:'go'}):go(first,'Start workout','go')+button('look',first.routine.id,'See what’s in it',{cls:'plain'})}`
+  const day=dayOf(),{items,done,notes}=planToday(s,day),going=current(),[first,...rest]=going?[null,...items.filter(q=>q.routine?.skill!==going.skill)]:items,tests=notes.find(n=>n.tests),hurt=armFeel(s,day)==='pain',r=first?.routine
+  const mins=done.reduce((t,d)=>t+(d.min||0),0),then=rest.filter(q=>q.routine).map(q=>q.routine.mine?q.routine.n:(nameOf(q.routine.skill)||q.routine.n).toLowerCase())
+  const hero=going?`<div><p class="soft">In progress</p><h1>${esc(going.n)}</h1></div>${art(going.skill,going.routine)}${button('resume','','Resume workout',{cls:'go'})}`
+    :!first?`<div><h1>${done.length?'Done for today':'Rest day'}</h1><p class="soft">${done.length?`${done.length} workout${done.length===1?'':'s'}${mins?`, ${mins} min`:''}`:'Nothing planned.'}</p></div>${done.length?art('done'):''}`
+    :first.event?`<div><p class="soft">Today</p><h1>${esc(first.event.n)}</h1><p class="soft">${esc(first.why)}</p></div>`
+    :`<div><p class="soft">${esc(first.why||'Suggested')}</p><h1>${first.light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p></div>${art(r.skill,r.id)}${r.choice?button('swapDay',r.skill,'Choose a workout',{cls:'go'})
+      :`${button('start',id(first),'Start workout',{cls:'go'})}<div class="two">${button('look',id(first),'See what’s in it',{cls:'plain'})}${!r.mine&&!r.event&&versions(s,r.skill).length>1?button('swapDay',r.skill,'Swap',{cls:'plain'}):''}</div>`}`
   return{
     head:`<div class="top"><span class="soft">${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</span><button type="button" class="me" popovertarget="menu" aria-label="Your menu">${icon('user')}</button></div><div id="menu" popover>${button('go','profile','Profile')}${button('go','metrics','Metrics')}${button('go','events','Events')}${button('go','settings','Settings')}${button('logOut','','Log out')}</div>`,
     view:`${hurt?note(`You logged arm pain, so there’s no throwing. Tell your parents or coach.<br>${button('arm','good','It feels good now',{cls:'alt'})}`,true):askArm(s,day)?`<div class="note"><b>How does your arm feel?</b><br>You threw hard recently, and soreness can show up late.${feelButtons('arm')}</div>`:''}
-    <section class="hero"><div>${hero}</section>
-    ${rest.length?`<h2>${first||going?'Then':'Today'}</h2>${rest.map(q=>button(q.routine.choice?'skill':'look',q.routine.choice?q.routine.skill:q.routine.id+(q.light?':light':''),`<b>${q.light?'Light ':''}${esc(q.routine.n)}<small>${esc(q.why||q.routine.focus||'')}</small></b><span class="soft">${q.routine.min?q.routine.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
+    <section class="hero">${hero}</section>
+    ${then.length?`<p class="soft then">Still to do today: ${esc(new Intl.ListFormat('en').format(then))}</p>`:''}
     ${notes.filter(n=>n.text&&!hurt).map(n=>note(esc(n.text))).join('')}${tests?note(`${tests.days} days to go. Practice what they’ll test: ${tests.tests.map(k=>METRICS[k].n.toLowerCase()).join(', ')}.`):''}
-    <h2>Or pick one</h2><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionSkills(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>d.skill===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
-    ${done.length?`<h2>Done today</h2>${done.map(d=>button('session',d.key,`<b>${esc(d.n)}<small>${d.did.length?`${d.did.length} drill${d.did.length===1?'':'s'}`:''}</small></b><span class="soft">${d.min?d.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
+    <h2>Or pick one</h2><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionSkills(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>skillOf(d)===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
+    ${weekPanel(s,day)}
     <p class="soft small" style="margin-top:26px">Prototype. ${esc(backup)}</p>`,
     foot:`${button('go','week','Week',{cls:'alt'})}${button('go','drills','Drills',{cls:'alt'})}`
   }
 }
 
 // ---------- Sheets ----------
+const lastDone=(s,r)=>s.sessions.filter(q=>q.routine===r.id).at(-1)
+/** Opens a skill on today's workout, or else the one he's gone longest without. */
 export function skillSheet(s,skill){
-  const list=Object.values(s.routines).filter(r=>r.skill===skill&&!r.event&&!r.checklist&&r.items.length&&!r.hidden)
-  const own=Object.values(s.routines).find(r=>r.skill===skill&&r.own)
+  const list=versions(s,skill),today=planToday(s,dayOf()).items.find(q=>q.routine?.skill===skill&&!q.routine.choice)
   if(!list.length)return comingSoon()
-  if(list.length===1)return lookSheet(s,list[0].id)
-  sheet(`<h1>${SKILLS.find(k=>k[0]===skill)[1]}</h1><div class="big" style="margin-top:14px">${list.map(r=>{const last=s.sessions.filter(q=>q.routine===r.id).at(-1);return button('look',r.id,`${esc(r.n)}<small>${esc(r.focus||'')}${last?` Last done ${shortDay(last.day)}.`:''}</small>`)}).join('')}${own?button('buildOwn',skill,`${own.items.length?'Change your own':'Build your own'}<small>Choose the exercises</small>`):''}</div><div class="stk">${button('close','','Cancel')}</div>`)
+  lookSheet(s,today?id(today):list.sort((a,b)=>(lastDone(s,a)?.at||0)-(lastDone(s,b)?.at||0))[0].id)
 }
-/** What's in a routine, with the button to start it, or why he can't today. */
+const ownButton=(s,skill)=>{const own=Object.values(s.routines).find(r=>r.skill===skill&&r.own);return own?button('buildOwn',skill,`${own.items.length?'Change your own':'Build your own'}<small>Choose the exercises</small>`):''}
+/** Everything of one skill he can do today, to put in place of what was planned. */
+export function swapSheet(s,skill){
+  const day=dayOf(),all=versions(s,skill),list=all.filter(r=>!overLimit(s,day,r)),now=planToday(s,day).items.find(q=>q.routine?.skill===skill)?.routine.id,stopped=all.map(r=>overLimit(s,day,r)).find(Boolean)
+  sheet(`<h1>${now===skill?'Choose a workout':'Swap today’s workout'}</h1><p class="soft">Just for today.</p><div class="big" style="margin-top:14px">${list.map(r=>{const last=lastDone(s,r);return button('swapTodayTo',r.id,`${esc(r.n)}<small>${esc(r.focus||'')}${last?`. Last done ${shortDay(last.day)}`:''}</small>`,{on:r.id===now})}).join('')}${ownButton(s,skill)}</div>${stopped?note(esc(stopped.why)):''}<div class="stk">${button('close','','Cancel')}</div>`)
+}
+/** What's in a routine, with the button to start it, or why he can't today. The others of its skill are tabs. */
 export function lookSheet(s,v){
-  const[id,light]=v.split(':'),r=s.routines[id],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r)
-  const line=i=>`<dt>${esc(i.use==='one'?s.drills[i.drills[0]]?.n:i.n)}</dt><dd>${esc(i.text||(i.use==='all'?i.drills.length+' drills':''))}</dd>`
-  sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p><dl>${r.items.map(line).join('')}</dl>${stopped?note(esc(stopped.why),true):''}
-  <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})}${button('close','',stopped?'Close':'Cancel')}</div>`)
+  const[at,light]=v.split(':'),r=s.routines[at],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r),list=r.mine||r.event?[]:versions(s,r.skill)
+  const row=(i,k)=>{const one=i.use==='one',drill=s.drills[i.drills[0]]?.n;return`<li><i>${k+1}</i><span>${esc(i.n||drill)}${one?i.n?`<small>${esc(drill)}</small>`:'':`<small>${i.drills.map(d=>esc(s.drills[d]?.n)).join(', ')}</small>`}</span><b class="soft">${esc(i.text)}</b></li>`}
+  sheet(`<h1>${light?'Light ':''}${esc(r.n)}</h1><p class="soft">${about(r)}</p>${list.length>1?`<div class="chips versions">${list.map(q=>button('look',q.id+(light?':light':''),`${esc(q.n)}<small>${esc(q.focus||'')}</small>`,{on:q===r})).join('')}${ownButton(s,r.skill)}</div>`:''}<ol class="rows">${r.items.map(row).join('')}</ol>${stopped?note(esc(stopped.why),true):''}
+  <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})}${button('close','','Close')}</div>`)
 }
 export function sessionSheet(s,key){
   const d=s.sessions.find(q=>q.key===key)

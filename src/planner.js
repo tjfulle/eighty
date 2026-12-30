@@ -3,7 +3,7 @@
 import{addDays,daysBetween,weekStart,weekday}from'./days.js'
 import{load,usable}from'./routines.js'
 
-const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+export const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const TAPER={noHardThrows:4,lightLegs:4,noLegs:2,practiceTests:14}
 const ARM_SKILLS=['throwing','catching','infield']
 
@@ -145,6 +145,8 @@ export function weekProblems(plan,state){
     for(const s of new Set(skills))if(legs[next(i)].includes(s))out.push(`${s==='speed'?'Speed':'Strength'} is on ${DAYS[i]} and ${DAYS[next(i)]}. Leave a day between.`)
     if(skills.length&&legs[next(i)].length&&legs[next(next(i))].length)out.push(`${DAYS[i]}, ${DAYS[next(i)]} and ${DAYS[next(next(i))]} are all hard on your legs.`)
   })
+  const throws=plan.week.map(d=>d.some(e=>routines[e.routine]&&load(routines[e.routine],drills).arm===2))
+  throws.forEach((hard,i)=>{if(hard&&throws[next(i)])out.push(`Hard throwing is on ${DAYS[i]} and ${DAYS[next(i)]}. The second one will turn into an easy one.`)})
   if(plan.week.every(d=>d.length))out.push('Keep one day easy.')
   plan.week.forEach((d,i)=>{const over=d.reduce((t,e)=>t+(info(e)?.min||0),0)-profile.days[i];if(d.length>1&&over>0)out.push(`${DAYS[i]} runs about ${over} minutes long.`)})
   return out

@@ -1,6 +1,6 @@
 # Eighty
 
-Baseball training for one athlete. Working name. This is the part under the screens: there is no interface yet.
+Baseball training for one athlete. Working name. Setup, the week and today's plan work. Doing and logging workouts comes next.
 
 | File | What it does |
 |---|---|
@@ -11,6 +11,9 @@ Baseball training for one athlete. Working name. This is the part under the scre
 | `src/planner.js` | picks a day's workouts, and designs a week from the setup answers |
 | `src/history.js` | bests, next weights and trends, worked out from sessions |
 | `src/days.js` | dates |
+| `src/main.js` | starts the app and shows the right screen |
+| `src/setup.js`, `src/week.js` | the setup questions, and the week he designs |
+| `src/ui.js` | helpers every screen uses |
 
 `npm test` runs everything. No build step and no dependencies.
 

@@ -23,7 +23,7 @@ export function todayPage(s,backup){
     head:`<div class="top"><span class="soft">${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</span><button type="button" class="me" popovertarget="menu" aria-label="Your menu">${icon('user')}</button></div><div id="menu" popover>${button('go','profile','Profile')}${button('go','metrics','Metrics')}${button('go','events','Events')}${button('go','settings','Settings')}${button('logOut','','Log out')}</div>`,
     view:`${hurt?note(`You logged arm pain, so there’s no throwing. Tell your parents or coach.<br>${button('arm','good','It feels good now',{cls:'alt'})}`,true):askArm(s,day)?`<div class="note"><b>How does your arm feel?</b><br>You threw hard recently, and soreness can show up late.${feelButtons('arm')}</div>`:''}
     <section class="hero"><div>${hero}</section>
-    ${rest.length?`<h2>${first||going?'Then':'Today'}</h2>${rest.map(q=>button('look',q.routine.id+(q.light?':light':''),`<b>${q.light?'Light ':''}${esc(q.routine.n)}<small>${esc(q.why||q.routine.focus||'')}</small></b><span class="soft">${q.routine.min} min</span>`,{cls:'today'})).join('')}`:''}
+    ${rest.length?`<h2>${first||going?'Then':'Today'}</h2>${rest.map(q=>button('look',q.routine.id+(q.light?':light':''),`<b>${q.light?'Light ':''}${esc(q.routine.n)}<small>${esc(q.why||q.routine.focus||'')}</small></b><span class="soft">${q.routine.min?q.routine.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
     ${notes.filter(n=>n.text&&!hurt).map(n=>note(esc(n.text))).join('')}${tests?note(`${tests.days} days to go. Practice what they’ll test: ${tests.tests.map(k=>METRICS[k].n.toLowerCase()).join(', ')}.`):''}
     <h2>Or pick one</h2><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionSkills(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>${done.some(d=>d.skill===k)?`<i class="did">${icon('check')}</i>`:''}`)).join('')}</div>
     ${done.length?`<h2>Done today</h2>${done.map(d=>button('session',d.key,`<b>${esc(d.n)}<small>${d.did.length?`${d.did.length} drill${d.did.length===1?'':'s'}`:''}</small></b><span class="soft">${d.min?d.min+' min':''}</span>`,{cls:'today'})).join('')}`:''}
@@ -35,9 +35,10 @@ export function todayPage(s,backup){
 // ---------- Sheets ----------
 export function skillSheet(s,skill){
   const list=Object.values(s.routines).filter(r=>r.skill===skill&&!r.event&&!r.checklist&&r.items.length&&!r.hidden)
+  const own=Object.values(s.routines).find(r=>r.skill===skill&&r.own)
   if(!list.length)return comingSoon()
   if(list.length===1)return lookSheet(s,list[0].id)
-  sheet(`<h1>${SKILLS.find(k=>k[0]===skill)[1]}</h1><div class="big" style="margin-top:14px">${list.map(r=>{const last=s.sessions.filter(q=>q.routine===r.id).at(-1);return button('look',r.id,`${esc(r.n)}<small>${esc(r.focus||'')}${last?` Last done ${shortDay(last.day)}.`:''}</small>`)}).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`)
+  sheet(`<h1>${SKILLS.find(k=>k[0]===skill)[1]}</h1><div class="big" style="margin-top:14px">${list.map(r=>{const last=s.sessions.filter(q=>q.routine===r.id).at(-1);return button('look',r.id,`${esc(r.n)}<small>${esc(r.focus||'')}${last?` Last done ${shortDay(last.day)}.`:''}</small>`)}).join('')}${own?button('buildOwn',skill,`${own.items.length?'Change your own':'Build your own'}<small>Choose the exercises</small>`):''}</div><div class="stk">${button('close','','Cancel')}</div>`)
 }
 /** What's in a routine, with the button to start it, or why he can't today. */
 export function lookSheet(s,v){

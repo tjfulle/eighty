@@ -192,3 +192,8 @@ routine tune-up
 routine recovery
 routine throwing
 routine distance-throw
+rotational-slam
+cable-chop
+cable-lift
+routine throwing-own
+routine strength-own

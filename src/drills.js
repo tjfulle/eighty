@@ -25,7 +25,7 @@ const all=[
 
   ...lift({legs:2},['Back squat','Front squat','Goblet squat','Trap bar squat','Trap bar deadlift','RDL','DB RDL','Hip thrust','Single-leg RDL','Split squat','Bulgarian split squat','Step-up','Reverse lunge']),
   ...lift({legs:1},['Nordic curl','Slider leg curl','Machine leg curl','Standing calf raise','Single-leg calf raise','Seated calf raise']),
-  ...lift({},['Barbell bench','DB bench','Incline DB bench','Machine press','Push-up','Barbell row','DB row','Cable row','Chest-supported row','Inverted row','Pull-up','Chin-up','Lat pulldown','Landmine press','DB overhead press','Machine overhead press','Pallof press','Half-kneeling Pallof press','Bear hold shoulder tap','Farmer carry','Suitcase carry','Scoop toss','Shot put throw']),
+  ...lift({},['Barbell bench','DB bench','Incline DB bench','Machine press','Push-up','Barbell row','DB row','Cable row','Chest-supported row','Inverted row','Pull-up','Chin-up','Lat pulldown','Landmine press','DB overhead press','Machine overhead press','Pallof press','Half-kneeling Pallof press','Bear hold shoulder tap','Farmer carry','Suitcase carry','Scoop toss','Shot put throw','Rotational slam','Cable chop','Cable lift']),
 
   ...group({skill:'hitting'},['Swing activation','Body moves']),
   ...group({skill:'hitting'},['Swing away','Bat path drill','Get on plane','Knob to knee','Flamingo','Hit pause drill','Separation drill','Crossover drill','Rock the baby','Paint stick drill','Kabooom','Tee warm-up','Inside, middle, away','High and low',['Hit your spot',count('On target',10)]]),

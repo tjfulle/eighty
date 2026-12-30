@@ -18,7 +18,7 @@ import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInpu
 
 let store=openStore()
 const state=()=>readAll(store.records)
-let screen='today',syncProblem=''
+let screen='today',syncProblem='',fromWeek
 const PAGES={start:startPage,setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,picks:picksPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
 const redraw=fresh=>page(PAGES[screen](),fresh)
 const home=()=>!store.records.profile?setupStarted()?'setup':'start':!store.records.plan?'week':'today'
@@ -85,9 +85,10 @@ const ACTIONS={
     disconnect:()=>{store.disconnect();syncProblem='';redraw()}
   }),
   ...weekActions({redraw,leave:()=>show(store.records.plan?'today':'profile'),save:plan=>{const first=!store.records.plan;if(save({plan}))show(first&&!store.sync.token?'backup':'today')}}),
-  picks:kind=>{if(!openPicks(state(),kind))return comingSoon();screen='picks';redraw(true)},
+  picks:kind=>{fromWeek=true;if(!openPicks(state(),kind))return comingSoon();screen='picks';redraw(true)},
+  buildOwn:skill=>{fromWeek=false;openPicks(state(),skill,true);closeSheet();screen='picks';redraw(true)},
   // Not through show('week'), which would drop changes to the week he hasn't saved yet.
-  ...picksActions({redraw,save,leave:()=>{refreshWeek(state());screen='week';redraw(true)}}),
+  ...picksActions({redraw,save,leave:()=>{if(!fromWeek)return show('today');refreshWeek(state());screen='week';redraw(true)}}),
   ...builderActions({redraw,save,show,fresh:state,base:()=>location.origin+location.pathname}),
   ...workoutActions({redraw,leave:()=>show('today'),save:record=>save({['s-'+record.at.toString(36)]:record}),
     // The swapped-in drill takes the place of the one it was swapped for.
@@ -95,7 +96,7 @@ const ACTIONS={
       const{key,...r}=state().routines[id]
       if(r.mine)return save({['r-'+id]:{...r,items:r.items.map(i=>i.n===item.n&&i.drills[0]===item.drills[0]?{...i,drills:[drill,...i.drills.filter(d=>d!==drill)]}:i)}})
       const shipped=shippedItem(id,item),was=pickKey(shipped,item.drills[0])
-      save({['r-'+id]:{id,on:picksOf(r).map(k=>k===was?pickKey(shipped,drill):k)}})
+      save({['r-'+id]:{id,added:r.added,on:picksOf(r).map(k=>k===was?pickKey(shipped,drill):k)}})
     }})
 }
 const press=el=>{const b=el.closest('[data-act]');if(b&&!b.disabled){wakeAudio();ACTIONS[b.dataset.act](b.dataset.v)}}

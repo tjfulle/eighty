@@ -168,3 +168,12 @@ test('routines he built follow the arm rules too',()=>{
   s.checks=[{at:++at,day:START,v:'pain'}];assert.ok(overLimit(s,START,own('strength',[lift,lift,'wall-ball'])));assert.equal(overLimit(s,START,own('strength',[lift])),null)
   s.routines.mine=own('strength',[lift,lift,'wall-ball']);s.plan.week[0]=[{routine:'mine'}];assert.ok(!ids(planDay(s,START)).includes('mine'))
 })
+test('his own day can be swapped in for the usual one',()=>{
+  const own=(skill,...drills)=>({['r-'+skill+'-own']:{id:skill+'-own',on:[],added:drills}}),s=readAll({profile:profile(),...own('strength','goblet-squat'),...own('throwing','boxers','on-top-from-70')}),was=typicalWeek(s).week
+  const week=toggleKind(toggleKind(was,1,'strength',s,'strength-own'),0,'throwing',s,'throwing-own');s.plan={week}
+  assert.deepEqual(week[1].map(e=>e.routine||e.skill),['strength-own','throwing','quick-tee']);assert.deepEqual(week.slice(2),was.slice(2))
+  assert.ok(ids(planDay(s,DAY(1))).includes('strength-own'));assert.ok(ids(planDay(s,START)).includes('throwing-own'))
+  s.sessions=[session(s,START,'throwing-own',{arm:1})];assert.ok(ids(planDay(s,DAY(1))).includes('distance-throw'),'the cycle carries on from where it was')
+  s.sessions=[];s.checks=[{at:1,day:START,v:'sore'}];const sore=ids(planDay(s,START));assert.ok(sore.includes('easy-throw')&&!sore.includes('throwing-own'))
+})
+test('an empty day of his own is never suggested',()=>{const s=setup();s.plan.week[1]=[{routine:'strength-own'}];assert.deepEqual(ids(planDay(s,DAY(1))),['strength-a'])})

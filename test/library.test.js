@@ -32,7 +32,7 @@ test('turning things on and off',()=>{
   assert.deepEqual(withPicks('speed-a',()=>['gone/old-drill','broad-jump/broad-jump']).map(i=>i.drills[0]),['broad-jump'])
 })
 test('a usual lift saved the old way is still the one that’s on',()=>{
-  const items=structuredClone(ROUTINES['strength-a'].items);items[0].drills=['front-squat','back-squat','goblet-squat','trap-bar-squat']
+  const items=structuredClone(ROUTINES['strength-a'].items);items.find(i=>i.n==='Squat').drills=['front-squat','back-squat','goblet-squat','trap-bar-squat']
   const on=picksOf(readAll({'r-strength-a':{id:'strength-a',items}}).routines['strength-a']);assert.ok(on.includes('Squat/front-squat')&&!on.includes('Squat/back-squat'))
 })
 test('a velocity day is hard whatever is left on it',()=>{const s=readAll({'r-throwing':{id:'throwing',on:['Wrist flips/wrist-flips','wrist-flips/wrist-flips']}});assert.deepEqual(['distance-throw','full-throw','easy-throw'].map(d=>load(s.routines[d],DRILLS).arm),[1.5,2,1])})
@@ -42,4 +42,17 @@ test('one throwing list feeds three different days',()=>{
   assert.deepEqual(ROUTINES.throwing.items.flatMap(i=>i.drills).filter(d=>!names('throwing').includes(d)),['kneeling-figure-8','kneeling-power-position'])
   assert.deepEqual(days.map(d=>load(readAll({}).routines[d],DRILLS).arm),[1.5,2,1])
   const r={'r-throwing':{id:'throwing',on:picksOf(ROUTINES.throwing).filter(k=>!k.startsWith('boxers'))}};assert.ok(days.every(d=>!names(d,r).includes('boxers')))
+})
+test('both strength days are full body: mobility, a throw, five lifts and core',()=>{
+  const {routines:r}=readAll({});for(const[id,lifts,core]of[['strength-a',['Squat','Chest press','Row','Single-leg squat','Hamstring curl'],'Anti-rotation core'],['strength-b',['Hinge','Vertical pull','Overhead press','Hip extension','Carry'],'Rotational core']])
+    assert.deepEqual(r[id].items.map(i=>i.n),['Mobility','Rotational throw',...lifts,core])
+})
+test('an exercise he adds goes at the end, and a hard throw only on velocity day',()=>{
+  const s=readAll({'d-crow':{id:'crow',n:'Crow hop throws',skill:'throwing',arm:2,legs:0},'r-throwing':{id:'throwing',added:['crow','gone']},'r-strength-a':{id:'strength-a',added:['farmer-carry','standing-calf-raise']}}).routines
+  assert.deepEqual(s['strength-a'].items.at(-1),{drills:['standing-calf-raise'],use:'one',text:'3 × 8–10',dose:{sets:3,lo:8,hi:10}});assert.equal(s['strength-a'].items.length,ROUTINES['strength-a'].items.length+2);assert.equal(s['strength-a'].items.at(-2).text,'3 × 30 yd')
+  assert.deepEqual(['distance-throw','full-throw','easy-throw'].map(d=>s[d].items.some(i=>i.drills[0]==='crow')),[false,true,false])
+})
+test('a drill he adds comes with the amount it has in a shipped workout',()=>{
+  const items=readAll({'r-strength-own':{id:'strength-own',on:[],added:['open-books','nordic-curl','seated-calf-raise']},'r-throwing-own':{id:'throwing-own',on:[],added:['boxers','on-top-from-70']}}).routines
+  assert.deepEqual(items['strength-own'].items.map(i=>i.text),['6 / side','3 × 4–6','3 × 8–10']);assert.deepEqual(items['throwing-own'].items[0].dose,{secs:30});assert.equal(load(items['throwing-own'],DRILLS).arm,2)
 })

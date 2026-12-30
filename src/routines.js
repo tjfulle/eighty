@@ -4,7 +4,7 @@ import{slug}from'./drills.js'
 // Routine: id, n, skill, focus, min, solo (only done when he picks it), items,
 //   list (a page to read, with a clock, instead of something to check off),
 //   checklist (only a list to turn on and off), from and day (a day that takes its items from a checklist),
-//   arm (when the routine asks more of the arm than its drills say), event (only used around one)
+//   own (empty until he fills it), arm (when the routine asks more of the arm than its drills say), event (only used around one)
 // Item: drills, and use: 'one' (pick one), 'some' (pick a few) or 'all'
 //   dose   {sets, lo, hi, rest} or {sets} or {secs, rounds}, plus text to show
 //   amounts  what to do of each drill, when they differ
@@ -20,7 +20,7 @@ const lifts=(n,names,text,sets,lo,hi,more)=>({...one(names,text,{sets,lo,hi,...m
 const s30=names=>names.split('|').map(n=>one(n,'30 s',{secs:30}))
 // Only on these days of the throwing cycle.
 const on=(days,item)=>({...item,days})
-const REST={dose:{rest:150}}
+const REST={dose:{rest:150}},FAST={note:'Light ball. Throw every rep as fast as you can.'}
 
 const ladder=every('Ladder','Ickey shuffle|Lateral shuffle|1-in, 2-out|Crossover steps','3 min',{secs:180},{note:'Two or three patterns. Quick and tall. This is a warm-up.',optional:true})
 const spot=one('Hit your spot','10 swings',{},{note:'Pick a spot on the net. Count the hard ones that hit it. Beat last time.'})
@@ -50,6 +50,7 @@ const list=[
   {id:'distance-throw',from:'throwing',day:1,arm:1.5,list:true,n:'Throwing: distance',skill:'throwing',min:35,focus:'Long toss, nice and loose',items:[]},
   {id:'full-throw',from:'throwing',day:2,arm:2,list:true,n:'Throwing: velocity',skill:'throwing',min:30,focus:'Fewer throws, full effort',items:[]},
   {id:'easy-throw',from:'throwing',day:3,list:true,n:'Throwing: recovery',skill:'throwing',min:20,focus:'Light throws and clean footwork',items:[]},
+  {id:'throwing-own',own:true,solo:true,list:true,n:'My throwing day',skill:'throwing',focus:'The one you built',items:[]},
   {id:'speed-a',n:'Speed A',skill:'speed',min:35,focus:'First step and steals',items:[ladder,
     one('Broad jump','4 × 3',{sets:4},{note:'Stick the landing. Measure your best one.'}),one('Box jump','3 × 4',{sets:3},{note:'Step down, don’t jump down. No box? Do squat jumps.'}),one('Lateral bounds','3 × 6 / side',{sets:3},{note:'Stick each landing.'}),
     one('10 yd starts','4 reps',{sets:4},{note:'Go when you’re ready. Full speed.'}),one('Steal starts, 30 yd','4 reps',{sets:4},{note:'From your lead. Go when you’re ready.'}),
@@ -62,19 +63,24 @@ const list=[
     one('Figure 8','4 reps',{sets:4},{note:'Two cones, 10 feet apart. Tight turns, both ways.'}),one('Stop and go','4 reps',{sets:4},{note:'Sprint 10 yards, stop in two steps, go again.'}),
     one('Ball reaction','2 × 6',{sets:2},{note:'Tennis ball off a wall, underhand, and beat the second bounce. With a partner, they drop it.',optional:true})]},
   {id:'strength-a',n:'Strength A',skill:'strength',min:60,focus:'Squat, press, row',items:[
+    each('Mobility','World’s greatest stretch~5 / side|Knee-to-wall ankle rocks~8 / side|90/90 hip switches~× 8|Open books~6 / side'),
+    lifts('Rotational throw','Scoop toss|Rotational slam|Shot put throw','3 × 5 / side',3,undefined,undefined,FAST),
     lifts('Squat','Back squat|Front squat|Goblet squat|Trap bar squat','4 × 4–6',4,4,6,REST),
     lifts('Chest press','Barbell bench|DB bench|Incline DB bench|Machine press|Push-up','3 × 6–8',3,6,8,REST),
     lifts('Row','Barbell row|DB row|Cable row|Chest-supported row|Inverted row','3 × 8–10',3,8,10),
     lifts('Single-leg squat','Split squat|Bulgarian split squat|Step-up|Reverse lunge','3 × 6–8 / side',3,6,8),
-    lifts('Anti-rotation core','Pallof press|Half-kneeling Pallof press|Bear hold shoulder tap','3 × 10 / side',3,10,10),
-    lifts('Hamstring curl','Nordic curl|Slider leg curl|Machine leg curl','3 × 4–6',3,4,6,{note:'Lower slowly. Start with 2 sets the first week, because these make you sore.'})]},
+    lifts('Hamstring curl','Nordic curl|Slider leg curl|Machine leg curl','3 × 4–6',3,4,6,{note:'Lower slowly. Start with 2 sets the first week, because these make you sore.'}),
+    lifts('Anti-rotation core','Pallof press|Half-kneeling Pallof press|Bear hold shoulder tap','3 × 10 / side',3,10,10,{note:'Don’t let it turn you.'})]},
   {id:'strength-b',n:'Strength B',skill:'strength',min:60,focus:'Hinge, pull, overhead',items:[
-    {...lifts('Rotational throw','Scoop toss|Shot put throw','3 × 5 / side',3),optional:true},
+    each('Mobility','Reverse lunge with rotation~5 / side|Lateral lunge~6 / side|Hip flexor stretch~30 s / side|Scap push-ups~× 10'),
+    lifts('Rotational throw','Shot put throw|Scoop toss|Rotational slam','3 × 5 / side',3,undefined,undefined,FAST),
     lifts('Hinge','Trap bar deadlift|RDL|DB RDL','4 × 4–6',4,4,6,REST),
-    {...lifts('Vertical pull','Pull-up|Chin-up|Lat pulldown','3 × 6–8',3,6,8,REST),optional:true},
+    lifts('Vertical pull','Pull-up|Chin-up|Lat pulldown','3 × 6–8',3,6,8,REST),
     lifts('Overhead press','Landmine press|DB overhead press|Machine overhead press','3 × 6–8',3,6,8),
     lifts('Hip extension','Hip thrust|Single-leg RDL','3 × 8–10',3,8,10),
-    lifts('Carry','Farmer carry|Suitcase carry','3 × 30 yd',3)]},
+    lifts('Carry','Farmer carry|Suitcase carry','3 × 30 yd',3),
+    lifts('Rotational core','Cable chop|Cable lift','3 × 8 / side',3,8,8,{note:'Turn from your hips, not your arms.'})]},
+  {id:'strength-own',own:true,solo:true,n:'My strength day',skill:'strength',focus:'The one you built',items:[]},
   {id:'quick-tee',n:'Quick tee',skill:'hitting',min:15,focus:'Stay loose, about 30 swings',items:[activation,tee('Bat path drill|Get on plane|Knob to knee|Flamingo|Hit pause drill','Swing away, then one drill.'),spot]},
   {id:'hitting-a',n:'Hitting A',skill:'hitting',min:30,focus:'Home tee: path and plane',items:[moves(['Separation drill','Half turns','Full turns']),tee('Bat path drill|Get on plane|Knob to knee|Crossover drill|Rock the baby'),one('Inside, middle, away','5 swings each',{},{note:'Move the tee: inside pitch out front, away pitch deeper.'}),spot]},
   {id:'hitting-b',n:'Hitting B',skill:'hitting',min:30,focus:'Cage: build up speed',items:[activation,one('Tee warm-up','10 swings'),some('Toss drills','Soft toss|Slow feeder|Bounced ball|Changeup drill','10 swings each',{},{note:'Pick one or two.'}),
@@ -118,5 +124,11 @@ export const pickedItems=(routine,on)=>routine.items.flatMap(item=>{
   if(!picked.length)return[]
   return item.use==='one'?picked.map(d=>({...item,drills:[d,...item.drills.filter(q=>!isOn(q))]})):[{...item,drills:picked}]
 })
+/** An item for a drill he added himself, with the amount it has in a shipped routine. Hard throws only go on the velocity day of the cycle. */
+export const addedItem=drill=>{
+  const known=Object.values(ROUTINES).flatMap(r=>r.items).filter(i=>i.drills.includes(drill.id)),alone=known.find(i=>i.use==='one'),listed=known.find(i=>i.amounts)
+  const amount=alone?{text:alone.text,dose:alone.dose||{},...(alone.note&&{note:alone.note})}:listed?{text:listed.amounts[drill.id],dose:{}}:drill.log==='weight'?{text:'3 × 8–10',dose:{sets:3,lo:8,hi:10}}:{text:'',dose:{}}
+  return{drills:[drill.id],use:'one',...amount,...(drill.skill==='throwing'&&drill.arm>1&&{days:[2]})}
+}
 /** The items of one day in a cycle. */
 export const dayItems=(items,day)=>items.filter(i=>!i.days||i.days.includes(day))

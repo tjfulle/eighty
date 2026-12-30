@@ -13,6 +13,7 @@ try{draft=JSON.parse(localStorage.getItem(KEPT))}catch{/* start clean */}
 const keep=()=>{try{draft?localStorage.setItem(KEPT,JSON.stringify(draft)):localStorage.removeItem(KEPT)}catch{/* still on screen */}}
 export const openDrills=from=>{state=from}
 export const building=()=>!!draft
+export const dropRoutine=()=>{draft=null;keep()}
 
 // ---------- Working things out ----------
 const drillsOf=r=>r.items.flatMap(i=>i.drills).map(id=>state.drills[id]).filter(Boolean)

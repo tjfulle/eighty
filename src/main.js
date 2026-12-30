@@ -1,20 +1,23 @@
 // Starts the app, shows the right screen, and sends taps to it.
-import{buildPage,builderActions,builderInput,drillsPage,offerShared,openDrills}from'./builder.js'
+import{buildPage,builderActions,builderInput,building,dropRoutine,drillsPage,offerShared,openDrills}from'./builder.js'
 import{dayOf}from'./days.js'
+import{eventActions,eventInput,eventsPage}from'./events.js'
+import{metricsActions,metricsPage}from'./metrics.js'
 import{overLimit}from'./planner.js'
 import{readAll}from'./records.js'
-import{openStore}from'./store.js'
-import{backupPage,backupStatus,importPage,settingsActions,settingsPage}from'./settings.js'
-import{dropDraft,openSection,openSetup,profilePage,setupActions,setupInput,setupLeftField,setupPage}from'./setup.js'
+import{NAME,openStore}from'./store.js'
+import{backupPage,backupStatus,importPage,logOutSheet,settingsActions,settingsPage}from'./settings.js'
+import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
 import{lookSheet,sessionSheet,skillSheet,todayPage}from'./today.js'
 import{$,button,closeSheet,esc,page,sheet}from'./ui.js'
 import{openWeek,weekActions,weekPage}from'./week.js'
-import{current,resumeWorkout,startWorkout,workoutActions,workoutInput,workoutPage}from'./workout.js'
+import{current,dropWorkout,resumeWorkout,startWorkout,workoutActions,workoutInput,workoutPage}from'./workout.js'
 
-const store=openStore(),state=()=>readAll(store.records)
+let store=openStore()
+const state=()=>readAll(store.records)
 let screen='today',syncProblem=''
-const PAGES={setup:setupPage,profile:()=>profilePage(store.records.profile),week:weekPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
+const PAGES={setup:setupPage,metrics:()=>metricsPage(state()),events:()=>eventsPage(state()),profile:()=>profilePage(store.records.profile),week:weekPage,settings:()=>settingsPage(store.sync,syncProblem),backup:backupPage,import:importPage,today:()=>todayPage(state(),backupStatus(store.sync,syncProblem)),workout:workoutPage,drills:drillsPage,build:buildPage}
 const redraw=fresh=>page(PAGES[screen](),fresh)
 const home=()=>!store.records.profile?'setup':!store.records.plan?'week':'today'
 function show(next){
@@ -39,7 +42,14 @@ async function sync(){
   // Something saved during the last upload still has to go up.
   if(!syncProblem&&Object.keys(store.sync.dirty).length)return sync()
   // Redrawing would close an open menu.
-  if((screen==='today'||screen==='settings')&&!$('#menu:popover-open'))redraw()
+  if(['today','settings','metrics','events'].includes(screen)&&!$('#menu:popover-open'))redraw()
+}
+
+const askLogOut=()=>logOutSheet(store.sync,syncProblem,[current()&&'workout',building()&&'routine'].filter(Boolean).join(' and '))
+function logOut(){
+  store.close();dropWorkout();dropRoutine()
+  for(const k of Object.keys(localStorage))if(k.startsWith(NAME+'-'))localStorage.removeItem(k)
+  store=openStore();syncProblem='';closeSheet();show('home')
 }
 
 let waiting
@@ -57,6 +67,11 @@ const ACTIONS={
   resumeOld:()=>{closeSheet();show('workout')},startNew:()=>{ACTIONS.discardYes();begin(waiting)},
   arm:v=>{if(save({['a-'+Date.now()]:{at:Date.now(),day:dayOf(),v}}))redraw()},
   drop:v=>{if(save({[v]:null})){closeSheet();redraw()}},
+  // Asks right away, so it works offline, and again if a sync then clears what was waiting.
+  logOut:async()=>{askLogOut();await sync();if($('#sheet[open] [data-act=logOutYes]'))askLogOut()},
+  logOutYes:logOut,backUp:()=>{closeSheet();show('settings')},
+  ...metricsActions({state,save,redraw}),
+  ...eventActions({redraw,from:()=>screen==='setup'?setupEvents:{list:()=>state().events,athlete:()=>store.records.profile,save:(key,e)=>save({[key]:e})}}),
   ...setupActions({redraw,cancel:()=>show('profile'),finish:records=>{const next=store.records.profile?'profile':'week';if(save(records)){dropDraft();show(next)}}}),
   ...settingsActions({
     done:()=>screen==='settings'?redraw():show('home'),
@@ -76,7 +91,7 @@ const ACTIONS={
 const press=el=>{const b=el.closest('[data-act]');if(b&&!b.disabled){wakeAudio();ACTIONS[b.dataset.act](b.dataset.v)}}
 document.addEventListener('click',e=>press(e.target))
 document.addEventListener('keydown',e=>{if(e.target.matches?.('g[data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();press(e.target)}})
-document.addEventListener('input',e=>{setupInput(e.target);workoutInput(e.target);builderInput(e.target)})
+document.addEventListener('input',e=>{setupInput(e.target);eventInput(e.target);workoutInput(e.target);builderInput(e.target)})
 document.addEventListener('focusin',e=>{if(e.target.dataset?.set)e.target.select()})
 document.addEventListener('focusout',e=>{if(e.target.dataset)setupLeftField(e.target)})
 // The screen stays on during a workout, or the timers and calls would stop. A phone drops this whenever the app is hidden.
@@ -90,6 +105,8 @@ document.addEventListener('visibilitychange',stayAwake)
 // Coming back to the app shows the right day and syncs.
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(screen==='today')redraw();sync()}})
 addEventListener('online',sync)
+// Logged out in another tab. This one would write everything back.
+addEventListener('storage',e=>{if(e.key===NAME+'-records'&&!e.newValue){store.close();location.reload()}})
 
 // A shared routine is offered once, and the link is cleaned up so a refresh doesn't ask again.
 function openLink(){

@@ -1,22 +1,25 @@
 // The setup questions: all in order the first time, then one section at a time from Profile.
 // First-time answers are kept as a draft until the last step, so closing the app loses nothing.
-import{addDays,dayOf,daysBetween}from'./days.js'
+import{dayOf}from'./days.js'
+import{eventList,putEvent}from'./events.js'
+import{HOW,metricsFor,numberProblem,toNumber}from'./metrics.js'
 import{METRICS}from'./records.js'
 import{NAME}from'./store.js'
-import{$,button,closeSheet,esc,icon,note,sheet,shortDay}from'./ui.js'
+import{$,button,esc,icon,note}from'./ui.js'
 
 const DRAFT=NAME+'-setup',SHORT=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const EMPTY={name:'',positions:[],days:[60,60,60,60,60,60,0],daily:true,goals:[],gear:[],hard:1,numbers:{},events:[]}
 const read=()=>{try{return JSON.parse(localStorage.getItem(DRAFT))}catch{return null}}
 let a,step,editing
 
-export const setupStarted=()=>!!read()
 export function openSetup(){
   const kept=read()
   editing=false;a={...structuredClone(EMPTY),...kept?.a};step=kept?.step||0
 }
 export function openSection(profile,section){editing=true;a=structuredClone({...EMPTY,...profile});step=section}
 const keep=()=>{if(!editing)try{localStorage.setItem(DRAFT,JSON.stringify({a,step}))}catch{/* only the draft is lost */}}
+/** Where the event sheet reads and saves during setup. */
+export const setupEvents={list:()=>a.events,athlete:()=>a,save:(key,e)=>{a.events=putEvent(a.events,key,e);keep();return true}}
 export const dropDraft=()=>localStorage.removeItem(DRAFT)
 
 // ---------- Pieces ----------
@@ -32,13 +35,6 @@ const GOALS=[['speed','Speed','First step, steals, a faster 60'],['strength','St
 const SPOTS={CF:[180,38],LF:[72,72],RF:[288,72],SS:[134,128],'2B':[226,128],'3B':[84,176],P:[180,182],'1B':[276,176],C:[180,272]},LATER=['LF','CF','RF','P']
 const field=()=>`<svg class="field" viewBox="0 0 360 304" role="group" aria-label="Pick your positions"><path d="M180 262 28 110Q180-70 332 110Z" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M180 262 104 186 180 110 256 186Z" fill="none" stroke="var(--soft)" stroke-width="2"/>${Object.entries(SPOTS).map(([p,[x,y]])=>{const n=a.positions.indexOf(p);return`<g class="pos ${['p1','p2'][n]||''}" data-act="spot" data-v="${p}" role="button" tabindex="0" aria-label="${p}${['', ', main',', second'][n+1]}"><circle cx="${x}" cy="${y}" r="24"/><text x="${x}" y="${y}">${p}</text></g>`}).join('')}</svg>`
 const noThrow=()=>a.feel==='pain'||a.injured&&a.cleared===false
-
-/** The numbers worth asking this athlete for. */
-export const metricsFor=({positions,pitches})=>Object.keys(METRICS).filter(k=>{
-  const plays=list=>positions.some(p=>list.includes(p))
-  return k==='infield'?plays(['1B','2B','3B','SS']):k==='outfield'?plays(['LF','CF','RF']):k==='catcher'||k==='pop'?plays(['C']):k==='pitch'?pitches:true
-})
-const HOW={exit:'Best off a tee',bat:'From a bat sensor',hand:'From a bat sensor',infield:'Across the diamond',outfield:'With a crow hop',catcher:'Throw to second',pitch:'Fastball off the mound',broad:'Best of three'}
 
 // A step with a `label` is also a section of the profile, and `sum` is its line there.
 const STEPS=[
@@ -59,11 +55,10 @@ const STEPS=[
   {title:'Know any of your numbers?',text:'Leave blank what you don’t know. You can add them later.',ok:()=>!badNumber(),
     body:()=>metricsFor(a).map(k=>{const m=METRICS[k];return`<div class="numrow"><label for="n-${k}">${m.n}<small>${HOW[k]||'Lower is better'}</small></label><input id="n-${k}" data-number="${k}" inputmode="decimal" placeholder="–" value="${esc(a.numbers[k])}"><span class="soft">${m.u}</span></div>`}).join('')+'<p class="note warn" id="bad" hidden></p>'},
   {title:'Anything coming up?',text:'Showcases, tryouts, camps, big games. Your plan gets you ready and fresh for them.',ok:()=>true,
-    body:()=>`${a.events.map((e,i)=>eventCard(e,i)).join('')}${button('event','new','Add an event',{cls:'alt wide'})}`}
+    body:()=>eventList(a.events)}
 ]
-const number=k=>parseFloat(String(a.numbers[k]).replace(',','.'))
 const filled=()=>metricsFor(a).filter(k=>String(a.numbers[k]??'').trim())
-const badNumber=()=>{const k=filled().find(k=>!(number(k)>=METRICS[k].min&&number(k)<=METRICS[k].max));return k&&`${METRICS[k].n} should be ${METRICS[k].min} to ${METRICS[k].max} ${METRICS[k].u}.`}
+const badNumber=()=>filled().map(k=>numberProblem(k,a.numbers[k])).find(Boolean)
 
 export function setupPage(){
   const s=STEPS[step]
@@ -87,15 +82,6 @@ export const profilePage=profile=>{
   }
 }
 
-// ---------- Events ----------
-const TYPES=['Showcase','Tryout','College camp','Tournament','Big game'],TESTS=[['sixty','60'],['exit','Exit velo'],['infield','Infield velo'],['outfield','Outfield velo'],['pop','Pop time'],['pitch','Pitching']]
-let ev,evAt
-const eventCard=(e,i)=>{const n=daysBetween(dayOf(),e.day);return button('event',i,`<b>${n>0?n:'Now'}<small>${n>0?n===1?'day':'days':''}</small></b><span>${esc(e.n)}<small>${shortDay(e.day)}${e.len>1?' to '+shortDay(addDays(e.day,e.len-1)):''}${e.big?', a big one':''}</small>${e.tests.length?`<small>Tested: ${e.tests.map(k=>TESTS.find(t=>t[0]===k)[1]).join(', ')}</small>`:''}</span>`,{cls:'ev'})}
-function eventSheet(problem=''){
-  const mine=metricsFor(a)
-  sheet(`<h1>${evAt===undefined?'Add an event':'Edit event'}</h1><div class="chips" style="margin-top:14px">${TYPES.map(t=>button('evType',t,t,{on:ev.type===t})).join('')}</div><h2>Name</h2><input id="ev-n" value="${esc(ev.n)}" placeholder="Optional" maxlength="40" autocomplete="off" aria-label="Name"><h2>First day</h2><input id="ev-day" type="date" value="${ev.day}" min="${dayOf()}" aria-label="First day"><h2>How many days?</h2><div class="seg">${[1,2,3,4].map(n=>button('evLen',n,n,{on:ev.len===n})).join('')}</div><h2>How important?</h2><div class="seg">${button('evBig','1','Be at my best',{on:ev.big})}${button('evBig','','Just another one',{on:!ev.big})}</div><h2>What will they test?</h2><div class="chips">${TESTS.filter(([k])=>mine.includes(k)).map(([k,l])=>button('evTest',k,l,{on:ev.tests.includes(k)})).join('')}</div>${problem?note(problem,true):''}<div class="stk">${button('evSave','','Save',{cls:'go'})}${evAt===undefined?'':button('evDrop','','Delete',{cls:'alt'})}${button('close','','Cancel')}</div>`)
-}
-
 // ---------- What the buttons do ----------
 const value=v=>v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v
 const split=v=>{const i=v.indexOf(':');return[v.slice(0,i),v.slice(i+1)]}
@@ -112,16 +98,6 @@ export const setupActions=({redraw,finish,cancel})=>{
       if(editing)return cancel()
       step+=+v;keep();redraw(true)
     },
-    event:v=>{evAt=v==='new'?undefined:+v;ev=v==='new'?{type:'Showcase',n:'',day:'',len:1,big:true,tests:[]}:structuredClone(a.events[v]);eventSheet()},
-    evType:v=>{ev.type=v;eventSheet()},evLen:v=>{ev.len=+v;eventSheet()},evBig:v=>{ev.big=!!v;eventSheet()},
-    evTest:v=>{const i=ev.tests.indexOf(v);i>=0?ev.tests.splice(i,1):ev.tests.push(v);eventSheet()},
-    evSave:change(()=>{
-      if(!ev.day||ev.day<dayOf())return eventSheet('Pick today or a later day.')
-      ev.n=ev.n.trim()||ev.type
-      evAt===undefined?a.events.push(ev):a.events[evAt]=ev
-      a.events.sort((x,y)=>x.day<y.day?-1:1);closeSheet()
-    }),
-    evDrop:change(()=>{a.events.splice(evAt,1);closeSheet()})
   }
 }
 // Typing never redraws, which would close the keyboard.
@@ -132,8 +108,6 @@ export function setupInput(el){
     const bad=badNumber();$('#foot .go').disabled=!!bad
     if(!bad)$('#bad').hidden=true
   }
-  else if(el.id==='ev-n'){ev.n=el.value;return}
-  else if(el.id==='ev-day'){ev.day=el.value;return}
   else return
   keep()
 }
@@ -145,8 +119,8 @@ function answers(){
   if(noThrow()||profile.throwDays===undefined)profile.throwDays??=0
   if(!editing){
     if(feel)records['a-'+Date.now()]={at:Date.now(),day,v:feel}
-    for(const k of filled())records[`m-setup-${k}`]={metric:k,v:number(k),day,how:'setup'}
-    events.forEach((e,i)=>{records[`e-${Date.now()}-${i}`]=e})
+    for(const k of filled())records[`m-setup-${k}`]={metric:k,v:toNumber(a.numbers[k]),day,how:'setup'}
+    for(const{key,...e}of events)records[key]=e
   }
   return records
 }

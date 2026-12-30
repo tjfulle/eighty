@@ -13,8 +13,8 @@ export function nextSets(sessions,drill,dose){
     return{w:q?.w?q.w+(up?STEP_UP:0):null,r:!dose.lo?1:q&&!up?q.r:dose.lo}
   })]
 }
-/** Test numbers from both places they come from: readings, and drills that measure them. */
+/** Test numbers from both places they come from: readings, and drills that measure them. Oldest first, and by time within a day. */
 export function numbers({sessions,readings,drills},metric){
-  const own=sessions.flatMap(s=>s.did.filter(d=>d.num&&drills[d.drill]?.metric===metric).map(d=>({day:s.day,v:d.num,how:'practice'})))
-  return[...readings.filter(r=>r.metric===metric).map(({day,v,how,where})=>({day,v,how,where})),...own].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0)
+  const own=sessions.flatMap(s=>s.did.filter(d=>d.num&&drills[d.drill]?.metric===metric).map(d=>({day:s.day,at:s.at,v:d.num,how:'practice'})))
+  return[...readings.filter(r=>r.metric===metric).map(({key,day,at=0,v,how,where})=>({key,day,at,v,how,where})),...own].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.at-b.at)
 }

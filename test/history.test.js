@@ -12,3 +12,7 @@ test('test numbers come from readings and from drills, in date order',()=>{
   const s=readAll({'m-1':{metric:'sixty',v:7.1,day:'2027-02-01',how:'laser'}});s.sessions=[{day:'2027-01-05',did:[{drill:'timed-60',num:7.3}]}]
   assert.deepEqual(numbers(s,'sixty').map(q=>q.v),[7.3,7.1])
 })
+test('within a day, the last one measured is the latest, wherever it came from',()=>{
+  const s=readAll({'m-9':{metric:'sixty',v:7.1,day:'2027-02-01',at:9,how:'test'},'m-setup-sixty':{metric:'sixty',v:7.5,day:'2027-02-01',how:'setup'}});s.sessions=[{day:'2027-02-01',at:5,did:[{drill:'timed-60',num:7.3}]}]
+  assert.deepEqual(numbers(s,'sixty').map(q=>q.v),[7.5,7.3,7.1])
+})

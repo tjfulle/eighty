@@ -6,7 +6,7 @@
 // d-  drill       added, or changes to a shipped one. Hidden instead of deleted, because sessions point to it.
 // r-  routine     same
 // e-  event       {n, type, day, len, big, tests:[metric]}
-// m-  reading     {metric, v, day, how, where}
+// m-  reading     {metric, v, day, at, how, where}
 // a-  arm check   {at, day, v}
 // profile, plan, limits, meta
 import{DRILLS}from'./drills.js'

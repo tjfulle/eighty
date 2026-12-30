@@ -1,6 +1,6 @@
 # Eighty
 
-Baseball training for one athlete. Working name. Setup, the week, today's plan, logging workouts and GitHub backup work. Numbers and events pages come next.
+Baseball training for one athlete. Working name. Setup, the week, today's plan, logging workouts, metrics, events and GitHub backup work.
 
 | File | What it does |
 |---|---|
@@ -14,7 +14,9 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/main.js` | starts the app and shows the right screen |
 | `src/setup.js` | the setup questions, and the profile page that changes them later |
 | `src/week.js` | the week he designs |
-| `src/settings.js` | connecting the device to the GitHub repo, as a new athlete or an existing one |
+| `src/metrics.js` | test numbers and how they've changed |
+| `src/events.js` | showcases, tryouts and games |
+| `src/settings.js` | connecting the device to the GitHub repo, as a new athlete or an existing one, and logging out |
 | `src/today.js` | the front page |
 | `src/builder.js` | the drill library, and building a routine |
 | `src/share.js` | a routine as a link, and checking one that comes in |

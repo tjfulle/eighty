@@ -85,6 +85,10 @@ test('records this version doesn’t know are carried along',async()=>{
   const repo=gitHub({meta:{v:1,athlete:'athlete-1'},'z-future':{hello:1}}),a=open(repo);await a.connect('t/log','k');a.put('s-1',session(1));await a.syncNow()
   assert.deepEqual(repo.data()['z-future'],{hello:1})
 })
+test('a sync still running can’t write after the store is closed',async()=>{
+  const repo=gitHub(),disk=device(),a=open(repo,disk);a.put('s-1',session(1));await a.connect('t/log','k');a.put('s-2',session(2))
+  const busy=a.syncNow();a.close();disk.m.clear();await busy;assert.equal(disk.m.size,0)
+})
 test('a full device says so and keeps the old record',()=>{
   const a=openStore({storage:device(400),fetch:async()=>{},newId:()=>'g'});a.put('a-1',{at:1,day:'2027-01-04',v:'good'})
   assert.throws(()=>a.put('s-1',{...session(1),cue:'x'.repeat(600)}),/out of storage/);assert.ok(!a.records['s-1'])

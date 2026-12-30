@@ -1,0 +1,62 @@
+// His test numbers: the latest of each, how it has changed, and adding a new one.
+import{dayOf}from'./days.js'
+import{numbers}from'./history.js'
+import{METRICS}from'./records.js'
+import{$,button,sheet,shortDay}from'./ui.js'
+
+export const HOW={exit:'Best off a tee',bat:'From a bat sensor',hand:'From a bat sensor',infield:'Across the diamond',outfield:'With a crow hop',catcher:'Throw to second',pitch:'Fastball off the mound',broad:'Best of three'}
+/** The numbers worth asking this athlete for. */
+export const metricsFor=({positions,pitches})=>Object.keys(METRICS).filter(k=>{
+  const plays=list=>positions.some(p=>list.includes(p))
+  return k==='infield'?plays(['1B','2B','3B','SS']):k==='outfield'?plays(['LF','CF','RF']):k==='catcher'||k==='pop'?plays(['C']):k==='pitch'?pitches:true
+})
+export const toNumber=text=>parseFloat(String(text).replace(',','.'))
+/** What's wrong with a typed number, or nothing. */
+export function numberProblem(metric,text){
+  const m=METRICS[metric],v=toNumber(text)
+  if(!(v>=m.min&&v<=m.max))return`${m.n} should be ${m.min} to ${m.max} ${m.u}.`
+}
+
+const date=day=>shortDay(day,{month:'short',day:'numeric',year:'numeric'})
+function changed(list,m){
+  if(list.length<2)return list.length?date(list[0].day):'Not tested yet'
+  const by=+(list.at(-1).v-list[0].v).toFixed(2),better=m.low?by<0:by>0
+  return by?`<span class="${better?'better':''}">${by>0?'+':'−'}${Math.abs(by)} ${m.u}</span> since ${date(list[0].day)}`:`Same as ${date(list[0].day)}`
+}
+export function metricsPage(state){
+  const mine=metricsFor(state.profile),shown=Object.keys(METRICS).filter(k=>mine.includes(k)||numbers(state,k).length)
+  return{
+    view:`<h1>Metrics</h1><p class="soft">Tap one to add a new number and see your progress.</p>${shown.map(k=>{const m=METRICS[k],list=numbers(state,k);return button('metric',k,`<b>${m.n}<small>${changed(list,m)}</small></b>${list.length?`<span class="latest">${list.at(-1).v} <small>${m.u}</small></span>`:''}`,{cls:'today'})}).join('')}`,
+    foot:button('go','home','Back',{cls:'alt'})
+  }
+}
+
+function chart(list,m){
+  // One day of numbers has no trend to draw.
+  if(list[0]?.day===list.at(-1)?.day)return''
+  const at=q=>Date.parse(q.day),from=at(list[0]),span=at(list.at(-1))-from
+  const vs=list.map(q=>q.v),lo=Math.min(...vs),hi=Math.max(...vs)
+  const xy=q=>[72+(at(q)-from)/span*240,hi===lo?60:104-(q.v-lo)/(hi-lo)*80].map(n=>n.toFixed(1))
+  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${m.n} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="grid" d="M64 24H320M64 104H320"/><text x="0" y="28">${hi} ${m.u}</text>${hi===lo?'':`<text x="0" y="108">${lo} ${m.u}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
+}
+const FROM={setup:'From setup',practice:'From a workout'}
+function metricSheet(state,k){
+  const m=METRICS[k],list=numbers(state,k),best=list.length&&(m.low?Math.min:Math.max)(...list.map(q=>q.v))
+  sheet(`<h1>${m.n}</h1><p class="soft">${HOW[k]||'Lower is better'}${list.length?`. Your best: ${best} ${m.u}`:''}</p>${chart(list,m)}
+  <h2>Add a number</h2><div class="add"><input id="metric-v" inputmode="decimal" placeholder="${m.u}" autocomplete="off" aria-label="${m.n} in ${m.u}"><input id="metric-day" type="date" value="${dayOf()}" max="${dayOf()}" aria-label="Date"></div><p class="note warn" id="metric-bad" hidden></p>
+  <div class="stk">${button('metricSave',k,'Save',{cls:'go'})}${button('close','','Close')}</div>
+  ${list.length?`<h2>History</h2>${list.toReversed().map(q=>`<div class="past"><b>${q.v} ${m.u}</b><span class="soft">${date(q.day)}${FROM[q.how]?`<small>${FROM[q.how]}</small>`:''}</span>${q.key?button('metricDrop',k+':'+q.key,'Delete',{aria:`Delete ${q.v} ${m.u}, ${date(q.day)}`}):''}</div>`).join('')}`:''}`)
+}
+export const metricsActions=({state,save,redraw})=>{
+  const refresh=k=>{redraw();metricSheet(state(),k)}
+  return{
+    metric:k=>metricSheet(state(),k),
+    metricSave:k=>{
+      const text=$('#metric-v').value,day=$('#metric-day').value,bad=numberProblem(k,text)||(!day||day>dayOf()?'Pick today or an earlier day.':'')
+      if(bad){$('#metric-bad').textContent=bad;$('#metric-bad').hidden=false;return}
+      if(save({['m-'+Date.now()]:{metric:k,v:toNumber(text),day,at:Date.now(),how:'test'}}))refresh(k)
+    },
+    metricDrop:v=>{const[k,key]=v.split(':'),q=state().readings.find(r=>r.key===key);sheet(`<h1>Delete ${q.v} ${METRICS[k].u}?</h1><p class="soft">From ${date(q.day)}.</p><div class="stk">${button('metricDropYes',v,'Delete',{cls:'alt'})}${button('metric',k,'Keep it')}</div>`)},
+    metricDropYes:v=>{const[k,key]=v.split(':');if(save({[key]:null}))refresh(k)}
+  }
+}

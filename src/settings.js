@@ -1,5 +1,5 @@
 // Connecting this device to the athlete's private GitHub repo: from Settings, after the first week is built, or to bring in an existing athlete.
-import{$,button,closeSheet,esc,sheet}from'./ui.js'
+import{$,button,closeSheet,esc,note,sheet}from'./ui.js'
 import{WHICH_REPO}from'./store.js'
 
 const link=(url,text)=>`<a href="https://github.com/${url}" target="_blank" rel="noopener">${text}</a>`
@@ -24,6 +24,14 @@ export const importPage=()=>({
   view:`<h1>Welcome back</h1><p class="soft">Paste your GitHub token to get your profile, week and workouts back. Lost it? ${link(NEW_TOKEN,'Make a new one')} and pick the same repo.</p>${FORM}`,
   foot:button('go','home','Back',{cls:'alt'})
 })
+
+/** Asks before logging out. `unfinished` names work in progress, which is never backed up. */
+export function logOutSheet(sync,problem,unfinished){
+  const changes=Object.keys(sync.dirty).length
+  const lost=[!sync.repo?'This device has the only copy of your training. Logging out deletes your profile, week and workouts for good.':changes?`${changes} change${changes===1?' isn’t':'s aren’t'} backed up yet. Logging out deletes ${changes===1?'it':'them'} for good. ${problem}`:'',unfinished?`You’ll lose the ${unfinished} you haven’t finished.`:''].filter(Boolean)
+  sheet(`<h1>Log out?</h1>${lost.map(t=>note(esc(t),true)).join('')||'<p class="soft">Everything is backed up.</p>'}${sync.repo?'<p class="soft" style="margin-top:14px">You’ll need your GitHub token to log back in.</p>':''}
+  <div class="stk">${lost.length?`${button('close','','Stay logged in',{cls:'go'})}${sync.repo&&!changes?'':button('backUp','','Back up first',{cls:'alt'})}${button('logOutYes','','Log out and lose it',{cls:'alt'})}`:`${button('logOutYes','','Log out',{cls:'go'})}${button('close','','Cancel')}`}</div>`)
+}
 
 /** `connect(repo,token)` resolves to '' or to what went wrong. `done` runs once connected. */
 export const settingsActions=({done,connect,disconnect})=>({

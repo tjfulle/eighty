@@ -27,9 +27,9 @@ function guard(remote,local){
 // Browser storage is shared by every app at the same web address, so all of this app's names start with its own.
 export function openStore({storage=localStorage,fetch=globalThis.fetch.bind(globalThis),newId=()=>crypto.randomUUID()}={}){
   const read=(k,otherwise)=>{try{return JSON.parse(storage.getItem(NAME+'-'+k))??otherwise}catch{return otherwise}}
-  const write=(k,v)=>storage.setItem(NAME+'-'+k,JSON.stringify(v))
+  const write=(k,v)=>{if(!closed)storage.setItem(NAME+'-'+k,JSON.stringify(v))}
   const records=read('records',{}),sync=read('sync',{dirty:{}})
-  let running=null
+  let running=null,closed=false
 
   function put(key,value){
     if(records.meta?.v>VERSION)fail('This data was saved by a newer version of the app. Reload to update.','newer')
@@ -91,5 +91,7 @@ export function openStore({storage=localStorage,fetch=globalThis.fetch.bind(glob
   }
   /** Forgets the token. Records and unsent changes stay on the device. */
   function disconnect(){sync.token='';write('sync',sync)}
-  return{records,sync,put,syncNow,connect,disconnect}
+  /** Stops all writing, so a sync still running can't bring back what logging out removes. */
+  function close(){closed=true}
+  return{records,sync,put,syncNow,connect,disconnect,close}
 }

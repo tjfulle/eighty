@@ -13,6 +13,7 @@ let w=null,state,redraw=()=>{},timer=null,ending
 try{w=JSON.parse(localStorage.getItem(KEPT))}catch{/* start clean */}
 const keep=()=>{try{w?localStorage.setItem(KEPT,JSON.stringify(w)):localStorage.removeItem(KEPT)}catch{/* still on screen */}}
 export const current=()=>w
+export const dropWorkout=()=>{w=timer=null;keep()}
 
 const drillOf=id=>state.drills[id]||{id,n:id}
 const chosen=i=>drillOf(w.did[i].drill)
@@ -203,7 +204,7 @@ export function workoutActions({redraw:draw,save,leave,keepUsual}){
     },
     restMore:()=>{timer.end+=30000;timer.len+=30},restSkip:()=>{timer=null;change()},
     discard:()=>sheet(`<h1>Cancel this workout?</h1><p class="soft">What you’ve checked off won’t be saved.</p><div class="stk">${button('discardYes','','Cancel the workout',{cls:'go'})}${button('close','','Keep going')}</div>`),
-    discardYes:()=>{w=timer=null;keep();closeSheet();leave()},
+    discardYes:()=>{dropWorkout();closeSheet();leave()},
     finish:()=>{const m=Math.round(spent()/60000),timed=m>=1&&m<=150;ending={did:results(),timed,min:timed?m:undefined};finishSheet()},
     minutes:v=>{ending.min=+v;finishSheet()},armAfter:v=>{ending.feel=v;finishSheet()},
     saveWorkout:()=>{

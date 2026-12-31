@@ -7,7 +7,7 @@ import{METRICS}from'./records.js'
 import{NAME}from'./store.js'
 import{$,button,closeSheet,esc,face,icon,note,pickField,sheet,shortDay}from'./ui.js'
 
-const DRAFT=NAME+'-setup-6'
+const DRAFT=NAME+'-setup-7'
 const EMPTY={name:'',positions:[],hard:1,numbers:{},events:[]}
 const read=()=>{try{return JSON.parse(localStorage.getItem(DRAFT))}catch{return null}}
 let a,step,editing
@@ -35,7 +35,7 @@ const YESNO=[[true,'Yes'],[false,'No']]
 const SIDES=[['R','Right'],['L','Left']]
 const SPOTS={CF:[180,38],LF:[72,72],RF:[288,72],SS:[134,128],'2B':[226,128],'3B':[84,176],P:[180,182],'1B':[276,176],C:[180,272]},LATER=['1B','LF','CF','RF','P']
 const field=()=>`<svg class="field" viewBox="0 0 360 304" role="group" aria-label="Pick your positions"><path d="M180 262 28 110Q180-70 332 110Z" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M180 262 104 186 180 110 256 186Z" fill="none" stroke="var(--soft)" stroke-width="2"/>${Object.entries(SPOTS).map(([p,[x,y]])=>{const n=a.positions.indexOf(p);return`<g class="pos ${['p1','p2'][n]||''}" data-act="spot" data-v="${p}" role="button" tabindex="0" aria-label="${p}${['', ', main',', second'][n+1]}"><circle cx="${x}" cy="${y}" r="24"/><text x="${x}" y="${y}">${p}</text></g>`}).join('')}</svg>`
-const noThrow=()=>a.feel==='pain'||a.injured&&a.cleared===false
+const noThrow=()=>a.injured&&a.cleared===false
 
 /** What's wrong with a typed number that has to be in a range, or nothing. */
 const outside=(key,min,max,name)=>{const v=toNumber(a[key]);return a[key]&&!(v>=min&&v<=max)?`${name} should be ${min} to ${max}.`:''}
@@ -51,8 +51,8 @@ const STEPS=[
     body:()=>`${text('school','High school',50)}${text('gpa','GPA',4,'','decimal')}${badNote()}${text('teams','Teams',80,'Summer, travel, fall ball')}<h2>Colleges you’d like to play for</h2><textarea data-text="colleges" rows="3" maxlength="300" placeholder="Put a comma between them" aria-label="Colleges you’d like to play for">${esc(a.colleges)}</textarea>`},
   {label:'Positions',sum:p=>p.positions,title:'Where do you play?',text:'Tap your main spot, then your second one. Tap again to clear.',ok:()=>a.positions.length,
     body:()=>`${field()}<p class="soft" style="text-align:center">${a.positions.length?`Main: <b style="color:var(--accent)">${a.positions[0]}</b>${a.positions[1]?`, second: <b>${a.positions[1]}</b>`:''}`:'Nothing picked yet'}</p>${a.positions.some(p=>LATER.includes(p))?note('Pitching, first base and outfield workouts are coming soon. You’ll get everything else.'):''}${a.positions.includes('P')&&a.positions.includes('C')?note('Pitching and catching are both hard on your arm. Talk to your coach about how much of each you should do.'):''}`},
-  {label:'Arm',sum:p=>[p.injured&&p.cleared===false?'Not cleared to throw':`Hard throwing ${p.hard} day${p.hard===1?'':'s'} a week`],title:'How’s your arm?',ok:()=>(editing||a.feel)&&a.injured!==undefined&&(!a.injured||a.cleared!==undefined)&&(noThrow()||a.throwDays!==undefined),
-    body:()=>`${editing?'':`<h2 style="margin-top:12px">Right now</h2>${row('feel',[['good','Good'],['tired','Tired'],['sore','Sore'],['pain','Pain']])}`}<h2>Hurt it in the last six months?</h2>${row('injured',YESNO)}${a.injured?`<h2>Are you cleared to throw?</h2>${row('cleared',[[true,'Yes'],[false,'Not yet']])}`:''}${noThrow()?note('No throwing in your plan for now. Talk to your parents or trainer first.'):`<h2>Days a week you throw now</h2>${row('throwDays',[[0,'0–1'],[2,'2–3'],[4,'4–5'],[6,'6–7']])}<h2>Hard throwing days a week</h2>${row('hard',[[0,0],[1,1],[2,2]])}`}`},
+  {label:'Arm',sum:p=>[p.injured&&p.cleared===false?'Not cleared to throw':`Hard throwing ${p.hard} day${p.hard===1?'':'s'} a week`],title:'About your arm',ok:()=>a.injured!==undefined&&(!a.injured||a.cleared!==undefined)&&(noThrow()||a.throwDays!==undefined),
+    body:()=>`<h2 style="margin-top:12px">Hurt it in the last six months?</h2>${row('injured',YESNO)}${a.injured?`<h2>Are you cleared to throw?</h2>${row('cleared',[[true,'Yes'],[false,'Not yet']])}`:''}${noThrow()?note('No throwing in your plan for now. Talk to your parents or trainer first.'):`<h2>Days a week you throw now</h2>${row('throwDays',[[0,'0–1'],[2,'2–3'],[4,'4–5'],[6,'6–7']])}<h2>Hard throwing days a week</h2>${row('hard',[[0,0],[1,1],[2,2]])}`}`},
   {title:'Know any of your numbers?',text:'Leave blank what you don’t know. You can add them later.',bad:()=>badNumber(),ok:()=>true,
     body:()=>metricsFor(a).map(k=>{const m=METRICS[k];return`<div class="numrow"><label for="n-${k}">${m.n}<small>${HOW[k]||'Lower is better'}</small></label><input id="n-${k}" data-number="${k}" inputmode="decimal" placeholder="–" value="${esc(a.numbers[k])}"><span class="soft">${m.u}</span></div>`}).join('')+badNote()},
   {title:'Anything coming up?',text:'Showcases, tryouts, camps, games. They show up on your front page.',ok:()=>true,
@@ -137,10 +137,9 @@ export function setupLeftField(el){if(el.dataset.number||el.dataset.text)setTime
 
 /** Sorts the answers into the records they're stored as. */
 function answers(){
-  const{feel,numbers,events,...profile}=a,day=dayOf(),records={profile}
+  const{numbers,events,...profile}=a,day=dayOf(),records={profile}
   if(noThrow()||profile.throwDays===undefined)profile.throwDays??=0
   if(!editing){
-    if(feel)records['a-'+Date.now()]={at:Date.now(),day,v:feel}
     for(const k of filled())records[`m-setup-${k}`]={metric:k,v:toNumber(a.numbers[k]),day,how:'setup'}
     for(const{key,...e}of events)records[key]=e
   }

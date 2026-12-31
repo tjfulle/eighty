@@ -25,22 +25,27 @@ function changed(list,m){
 }
 // One number: how it has gone, with the latest beside its name.
 const plot=(act,k,m,list)=>button(act,k,`<span class="today"><b>${esc(m.n)}<small>${changed(list,m)}</small></b><span class="latest">${list.at(-1).v} <small>${esc(m.u)}</small></span></span>${chart(list,m)}`,{cls:'plot'})
-const FEEL={n:'How you feel',u:'',ends:['1 worn out','5 great']}
+const FEEL={u:'',ends:['1 worn out','5 great']}
 /** The last 30 days of the check-in's 1 to 5. Single days jump around, so the words give the week's average. */
-function feelPlot({checkIns}){
+export function feelPlot({checkIns},n='How you feel'){
   const list=Object.values(checkIns).filter(c=>c.feel&&c.day>addDays(dayOf(),-30)).map(c=>({day:c.day,v:+c.feel})).sort((a,b)=>a.day<b.day?-1:1)
   const lately=list.filter(q=>q.day>addDays(dayOf(),-7)),mean=lately.reduce((t,q)=>t+q.v,0)/lately.length
-  return list.length?`<div class="plot"><span class="today"><b>${FEEL.n}<small>${lately.length?'Average, last 7 days':'Nothing in the last 7 days'}</small></b>${lately.length?`<span class="latest">${+mean.toFixed(1)} <small>of 5</small></span>`:''}</span>${chart(list,FEEL)}</div>`:''
+  return list.length?`<div class="plot"><span class="today"><b>${n}<small>${lately.length?'Average, last 7 days':'Nothing in the last 7 days'}</small></b>${lately.length?`<span class="latest">${+mean.toFixed(1)} <small>of 5</small></span>`:''}</span>${chart(list,{...FEEL,n})}</div>`:''
+}
+/** A chart for each test number he has, and a button for each he could add. */
+export function numberPlots(state){
+  const tested=Object.keys(METRICS).filter(k=>numbers(state,k).length),rest=metricsFor(state.profile).filter(k=>!tested.includes(k))
+  return`${tested.map(k=>plot('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}`
 }
 const FEW=5
 let shownLog=20,allWork=false
 export function progressPage(state){
-  const mine=metricsFor(state.profile),tested=Object.keys(METRICS).filter(k=>numbers(state,k).length),rest=mine.filter(k=>!tested.includes(k)),{sessions}=state
+  const{sessions}=state
   const week=sessions.filter(s=>s.day>=weekStart(dayOf())),mins=week.reduce((t,s)=>t+(s.min||0),0),work=trained(state)
   return{
     head:topBar(dayOf(),state.profile.photo),
     view:`<h1>Progress</h1><p class="soft">${week.length} workout${week.length===1?'':'s'}${mins?`, ${mins} min`:''} this week</p>
-    ${tested.map(k=>plot('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
+    ${numberPlots(state)}
     ${feelPlot(state)}
     <h2>In your workouts</h2>${work.length?(allWork?work:work.slice(0,FEW)).map(q=>plot('trend',q.id,q,q.list)).join('')+(work.length>FEW&&!allWork?button('allWork','',`Show all ${work.length}`,{cls:'alt wide'}):''):'<p class="soft">Lifts and anything you count show up here once you log them.</p>'}
     <h2>Log</h2>${sessions.length?sessions.toReversed().slice(0,shownLog).map(s=>button('session',s.key,`<b>${esc(s.n)}<small>${shortDay(s.day)}</small></b><span class="soft">${s.min?s.min+' min':''}</span>`,{cls:'today'})).join('')+(sessions.length>shownLog?button('logMore','','Show more',{cls:'alt wide'}):''):'<p class="soft">Finished workouts are listed here.</p>'}`,

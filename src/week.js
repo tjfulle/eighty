@@ -2,7 +2,7 @@
 import{DAYS,KINDS,POSITION_WORK,hasKind,kindOf,positionWork,toggleKind,typicalWeek,weekProblems}from'./planner.js'
 import{button,esc,note}from'./ui.js'
 
-const NAMES={speed:'Speed & agility',strength:'Strength',throwing:'Throwing',hands:'Daily hands',pitching:'Pitching',catching:'Catching',firstbase:'1B skills',infield:'IF skills',outfield:'OF skills',hitting:'Hitting'}
+export const NAMES={speed:'Speed & agility',strength:'Strength',throwing:'Throwing',hands:'Daily hands',pitching:'Pitching',catching:'Catching',firstbase:'1B skills',infield:'IF skills',outfield:'OF skills',hitting:'Hitting'}
 let week,state,kinds,others
 
 export function openWeek(from){

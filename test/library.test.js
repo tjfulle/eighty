@@ -64,3 +64,8 @@ test('every video belongs to a real drill, and no two drills share one',()=>{
   const listed=[...fs.readFileSync(new URL('../src/drills.js',import.meta.url),'utf8').split('const VIDEOS={')[1].split('\n}')[0].matchAll(/'([\w-]+)':'([\w-]{11})'/g)]
   assert.ok(listed.length>80);for(const[,id]of listed)assert.ok(DRILLS[id]?.video,id);assert.equal(new Set(listed.map(q=>q[2])).size,listed.length)
 })
+test('a hidden drill leaves every workout, and comes back when shown',()=>{
+  const has=(records,id,d)=>readAll(records).routines[id].items.some(i=>i.drills.includes(d)),hide={'d-back-squat':{id:'back-squat',hidden:true},'d-easy-catch':{id:'easy-catch',hidden:true}}
+  assert.deepEqual([has({},'strength-a','back-squat'),has(hide,'strength-a','back-squat'),has(hide,'strength-a','front-squat')],[true,false,true])
+  assert.deepEqual([has({},'full-throw','easy-catch'),has(hide,'full-throw','easy-catch')],[true,false])
+})

@@ -144,8 +144,12 @@ export function lookSheet(s,v){
   sheet(`<div class="lookhead"><div><h1>${esc(r.n)}</h1><p class="soft">${about(r)}</p></div>${art(r.skill,r.id)}</div>${list.length>1?`<div class="chips versions">${list.map(q=>button('look',q.id,`${esc(q.n)}<small>${esc(q.focus||'')}</small>`,{on:q===r})).join('')}${ownButton(s,r.skill)}</div>`:''}<ol class="rows">${r.items.map(row).join('')}</ol>${stopped?note(esc(stopped.why),true):''}
   <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})+(!mine?planned.length?button('swapTodayTo',v,'Swap it into today',{cls:'alt'}):button('addToday',v,'Add to today',{cls:'alt'}):'')}${button('close','','Close')}</div>`)
 }
+/** What was done in a session, drill by drill. */
+export function didList(s,d){
+  const text=e=>[e.sets?.some(q=>q!==true)?setsText(e.sets):e.sets?e.sets.length+' sets':'',e.count!==undefined?`${s.drills[e.drill]?.label||'Count'} ${e.count}`:'',e.num?`${e.num} ${METRICS[s.drills[e.drill]?.metric]?.u||''}`:''].filter(Boolean).join(', ')||'Done'
+  return`<dl>${d.did.map(e=>`<dt>${esc(e.n)}</dt><dd>${esc(text(e))}</dd>`).join('')}</dl>`
+}
 export function sessionSheet(s,key){
   const d=s.sessions.find(q=>q.key===key)
-  const text=e=>[e.sets?.some(q=>q!==true)?setsText(e.sets):e.sets?e.sets.length+' sets':'',e.count!==undefined?`${s.drills[e.drill]?.label||'Count'} ${e.count}`:'',e.num?`${e.num} ${METRICS[s.drills[e.drill]?.metric]?.u||''}`:''].filter(Boolean).join(', ')||'Done'
-  sheet(`<h1>${esc(d.n)}</h1><p class="soft">${shortDay(d.day)}${d.min?`, ${d.min} min`:''}${d.feel?`, arm ${d.feel}`:''}</p><dl>${d.did.map(e=>`<dt>${esc(e.n)}</dt><dd>${esc(text(e))}</dd>`).join('')}</dl><div class="stk">${button('close','','Close',{cls:'alt'})}${button('drop',key,'Delete this workout')}</div>`)
+  sheet(`<h1>${esc(d.n)}</h1><p class="soft">${shortDay(d.day)}${d.min?`, ${d.min} min`:''}${d.feel?`, arm ${d.feel}`:''}</p>${didList(s,d)}<div class="stk">${button('close','','Close',{cls:'alt'})}${button('drop',key,'Delete this workout')}</div>`)
 }

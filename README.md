@@ -23,7 +23,14 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/builder.js` | the drill library, and building a routine |
 | `src/share.js` | a routine as a link, and checking one that comes in |
 | `src/workout.js` | a workout in progress, and finishing it |
+| `admin/index.html`, `src/admin.js` | the coach's page |
 | `src/ui.js`, `src/sound.js` | helpers every screen uses |
+
+## Admin
+
+https://tjfulle.github.io/eighty/admin/ is for a coach or parent. It shows one athlete's weeks, numbers and check-ins, fixes the log, and changes the drills. It connects to his private GitHub repo with a token, like his app does. The page is public but shows nothing until it's connected. It keeps its own copy of the records, so it's safe to use on the athlete's own phone.
+
+If two devices change the same record before syncing, the last to sync wins.
 
 `npm test` runs everything. No build step and no dependencies.
 

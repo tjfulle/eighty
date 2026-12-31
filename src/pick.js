@@ -21,10 +21,11 @@ const skillOf=q=>({agility:'speed',hands:'infield'})[q.skill]||q.skill
 /** Drills of the same skill that this workout doesn't have yet. */
 const addable=()=>{const has=[...ROUTINES[id].items.flatMap(i=>i.drills),...added[id]];return Object.values(state.drills).filter(d=>skillOf(d)===skillOf(ROUTINES[id])&&!d.hidden&&!has.includes(d.id))}
 
+const shown=d=>!state.drills[d].hidden
 /** Every drill he can build with, under the headings the shipped workouts of that skill use. */
 function groups(){
   const out={},seen=new Set(),put=(n,ids)=>{for(const d of ids)if(!seen.has(d)){seen.add(d);(out[n]??=[]).push(d)}},{skill}=ROUTINES[id]
-  for(const r of Object.values(ROUTINES))if(skillOf(r)===skill)for(const i of r.items)put(i.n||'Drills',i.drills)
+  for(const r of Object.values(ROUTINES))if(skillOf(r)===skill)for(const i of r.items)put(i.n||'Drills',i.drills.filter(shown))
   put('More',Object.values(state.drills).filter(d=>skillOf(d)===skill&&!d.hidden).map(d=>d.id))
   return Object.entries(out)
 }
@@ -39,7 +40,7 @@ export function picksPage(){
   return{
     view:`<h1>${esc(routine.n)}</h1><p class="soft">${esc(routine.focus||'')}</p>
     ${list.length>1?`<div class="chips" style="margin-top:14px">${list.map(r=>button('pickFrom',r.id,r.own?'Build your own':esc(r.n),{on:r.id===id})).join('')}</div>`:''}
-    ${routine.own?ownView():`<div style="margin-top:16px">${routine.items.map(item=>item.n?`<h2>${esc(item.n)}${item.text?` <small class="soft">${esc(item.text)}</small>`:''}</h2>${item.drills.map(d=>row(item,d,item.amounts?.[d])).join('')}`:item.drills.map(d=>row(item,d,item.text)).join('')).join('')}</div>
+    ${routine.own?ownView():`<div style="margin-top:16px">${routine.items.map(i=>({...i,drills:i.drills.filter(shown)})).filter(i=>i.drills.length).map(item=>item.n?`<h2>${esc(item.n)}${item.text?` <small class="soft">${esc(item.text)}</small>`:''}</h2>${item.drills.map(d=>row(item,d,item.amounts?.[d])).join('')}`:item.drills.map(d=>row(item,d,item.text)).join('')).join('')}</div>
     ${added[id].length?`<h2>Added by you</h2>${added[id].map(d=>button('pickAdded',d,`<i></i><span>${esc(state.drills[d].n)}</span>`,{on:true,cls:'pick'})).join('')}`:''}
     ${addable().length?button('pickMore','','Add an exercise',{cls:'alt wide'}):''}`}
     ${empty()?note(`Turn on at least one thing in ${esc(empty().n)}.`,true):''}`,

@@ -1,4 +1,6 @@
 // Everything the app shows about the past, worked out from sessions. Nothing here is stored.
+import{addDays}from'./days.js'
+import{SLEEP}from'./records.js'
 const STEP_UP=5
 const working=sets=>(sets||[]).filter(q=>q&&q!==true&&!q.warm)
 export const timesDone=(sessions,drill)=>sessions.flatMap(s=>s.did.filter(d=>d.drill===drill).map(d=>({day:s.day,...d})))
@@ -28,4 +30,10 @@ export function trained({sessions,drills}){
 export function numbers({sessions,readings,drills},metric){
   const own=sessions.flatMap(s=>s.did.filter(d=>d.num&&drills[d.drill]?.metric===metric).map(d=>({day:s.day,at:s.at,v:d.num,how:'practice'})))
   return[...readings.filter(r=>r.metric===metric).map(({key,day,at=0,v,how,where})=>({key,day,at,v,how,where})),...own].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.at-b.at)
+}
+/** One week added up, from its first day. */
+export function weekOf({sessions,checkIns},first){
+  const last=addDays(first,6),list=sessions.filter(s=>s.day>=first&&s.day<=last),days=ok=>new Set(list.filter(ok).map(s=>s.day)).size
+  const checks=Object.values(checkIns).filter(c=>c.day>=first&&c.day<=last),felt=checks.filter(c=>c.feel).map(c=>+c.feel)
+  return{list,min:list.reduce((t,s)=>t+(s.min||0),0),days:days(()=>true),throwing:days(s=>s.skill==='throwing'),hard:days(s=>s.arm===2),hitting:days(s=>s.skill==='hitting'),slept:checks.filter(c=>c.sleep===SLEEP[2]).length,protein:checks.filter(c=>c.protein).length,feel:felt.length?+(felt.reduce((a,b)=>a+b)/felt.length).toFixed(1):undefined}
 }

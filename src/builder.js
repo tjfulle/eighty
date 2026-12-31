@@ -137,7 +137,7 @@ export function builderActions({redraw,save,fresh,show,base}){
       const{key,...d}=drill,url=(d.video||'').trim(),video=safeUrl(url)
       if(url&&!video)return ownSheet('Paste the whole link, starting with https://')
       // A shipped drill keeps everything but its video and note.
-      if(DRILLS[d.id]){if(save({['d-'+d.id]:{id:d.id,video,note:(d.note||'').trim()}})){reread();closeSheet();redraw()}return}
+      if(DRILLS[d.id]){if(save({['d-'+d.id]:{id:d.id,video,note:(d.note||'').trim(),...(d.hidden&&{hidden:true})}})){reread();closeSheet();redraw()}return}
       const id=d.id||slug(d.n||'')
       if(!id)return ownSheet('Give it a name.')
       if(!key&&state.drills[id]&&!state.drills[id].hidden)return ownSheet('There’s already a drill with that name.')

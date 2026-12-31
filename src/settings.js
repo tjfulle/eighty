@@ -1,11 +1,11 @@
 // Connecting this device to the athlete's private GitHub repo: from Settings, after the first week is built, or to bring in an existing athlete.
 import{$,button,closeSheet,esc,note,sheet}from'./ui.js'
 
-const link=(url,text)=>`<a href="https://github.com/${url}" target="_blank" rel="noopener">${text}</a>`
+export const link=(url,text)=>`<a href="https://github.com/${url}" target="_blank" rel="noopener">${text}</a>`
 // GitHub's own default would stop the backup after 30 days.
-const NEW_TOKEN='settings/personal-access-tokens/new?name=Eighty&contents=write&expires_in=366'
+export const NEW_TOKEN='settings/personal-access-tokens/new?name=Eighty&contents=write&expires_in=366'
 const STEPS=`<ol><li>${link('signup','Make a free GitHub account')} if you don’t have one.</li><li>${link('new?visibility=private','Make a private repo')}. That’s where your training gets saved. Turn on “Add README”.</li><li>${link(NEW_TOKEN,'Make a token')}. It’s the key that lets this app save there. Under “Repository access”, pick “Only select repositories” and choose that repo.</li><li>Enter the repo and paste the token here.</li></ol>`
-const FORM=`<h2>GitHub repo</h2><input id="repo" placeholder="username/repo" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="GitHub repo"><h2>GitHub token</h2><input id="token" type="password" autocomplete="off" aria-label="GitHub token">${button('connect','','Connect',{cls:'go wide'})}`
+export const FORM=`<h2>GitHub repo</h2><input id="repo" placeholder="username/repo" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="GitHub repo"><h2>GitHub token</h2><input id="token" type="password" autocomplete="off" aria-label="GitHub token">${button('connect','','Connect',{cls:'go wide'})}`
 
 /** One line on where the records are kept. `problem` is what the last sync returned. */
 export const backupStatus=({token,repo},problem)=>!token?'Everything is saved on this device only.':problem||`Backed up to ${repo}.`
@@ -35,7 +35,7 @@ export function logOutSheet(sync,problem,unfinished){
 /** `connect(repo,token)` resolves to '' or to what went wrong. `done` runs once connected. */
 export const settingsActions=({done,connect,disconnect})=>({
   connect:async()=>{
-    const token=$('#token').value.trim(),repo=$('#repo').value.trim(),buttons=[$('[data-act=connect]'),$('#foot button')]
+    const token=$('#token').value.trim(),repo=$('#repo').value.trim(),buttons=[$('[data-act=connect]'),$('#foot button')].filter(Boolean)
     const failed=why=>sheet(`<h1>That didn’t connect</h1><p class="soft">${esc(why)}</p><div class="stk">${button('close','','OK',{cls:'go'})}</div>`)
     if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return failed('Enter the repo like this: username/repo.')
     if(!token)return failed('Paste your token too.')

@@ -52,7 +52,7 @@ export function readAll(records){
   const of=p=>Object.entries(records).filter(([k])=>k.startsWith(p+'-')).map(([key,v])=>({key,...v}))
   const over=(shipped,p)=>{const out={...shipped};for(const{key,...v}of of(p))out[v.id]={...(shipped[v.id]||{arm:0,legs:0,items:[]}),...v};return out}
   const drills=over(DRILLS,'d'),routines=over(ROUTINES,'r')
-  for(const id in ROUTINES){const r=routines[id],on=picksOf(r),added=(r.added||[]).filter(d=>drills[d]);routines[id]={...r,on,added,items:[...pickedItems(ROUTINES[id],on),...added.map(d=>addedItem(drills[d]))]}}
+  for(const id in ROUTINES){const r=routines[id],on=picksOf(r),added=(r.added||[]).filter(d=>drills[d]);routines[id]={...r,on,added,items:[...pickedItems(ROUTINES[id],on).map(i=>({...i,drills:i.drills.filter(d=>!drills[d]?.hidden)})).filter(i=>i.drills.length),...added.filter(d=>!drills[d].hidden).map(d=>addedItem(drills[d]))]}}
   for(const r of Object.values(routines))if(r.from)routines[r.id]={...r,items:dayItems(routines[r.from].items,r.day)}
   return{
     profile:records.profile,plan:records.plan,limits:{...LIMITS,...records.limits},

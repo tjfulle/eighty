@@ -3,7 +3,8 @@
 import{VERSION,check}from'./records.js'
 
 const FILE='db.json',API='https://api.github.com/repos/'
-export const NAME='eighty'
+// The admin page keeps its own copy, so it can't touch the app's on the same device.
+export const NAME=globalThis.document?.body.dataset.store||'eighty'
 const encode=text=>btoa(Array.from(new TextEncoder().encode(text),b=>String.fromCharCode(b)).join(''))
 const decode=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g,'')),c=>c.charCodeAt()))
 const toFile=data=>'{\n'+Object.keys(data).sort().map(k=>JSON.stringify(k)+': '+JSON.stringify(data[k])).join(',\n')+'\n}\n'

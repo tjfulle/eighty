@@ -25,7 +25,7 @@ export function startWorkout(from,routine){
   if(w&&w.routine===routine.id)return
   const possible=item=>item.drills.filter(id=>state.drills[id]&&!state.drills[id].hidden)
   const items=structuredClone(routine.items).filter(i=>possible(i).length||!i.optional)
-  w={routine:routine.id,n:routine.n,skill:routine.skill,list:!!routine.list,...load(routine,state.drills),start:Date.now(),spent:0,since:Date.now(),at:0,items,did:items.map(i=>({drill:possible(i)[0]||i.drills[0]}))}
+  w={routine:routine.id,n:routine.n,skill:routine.skill,list:!!routine.list,quiet:!!routine.quiet,...load(routine,state.drills),start:Date.now(),spent:0,since:Date.now(),at:0,items,did:items.map(i=>({drill:possible(i)[0]||i.drills[0]}))}
   w.items.forEach((item,i)=>{if(kindOf(item)==='lift')planLift(i)})
   timer=null;keep()
 }
@@ -58,7 +58,7 @@ const nextOpen=()=>w.items.map((_,k)=>(w.at+1+k)%w.items.length).find(i=>nextUp(
 export function workoutPage(){
   const p=w.list?null:nextUp(w.at),more=!w.list&&nextOpen()!==undefined&&nextOpen()!==w.at
   return{
-    head:`<div class="wbar">${button('go','today','‹ Home')}${button('pause','',`<b id="clock">${clock(Math.floor(spent()/1000))}</b><small>${w.since?esc(w.n):'Paused'}</small>`,{cls:'clock',aria:w.since?'Pause the clock':'Resume the clock'})}${button('finish','','Finish')}</div>`,
+    head:`<div class="wbar">${button('go','today','‹ Home')}${w.quiet?`<b>${esc(w.n)}</b>`:button('pause','',`<b id="clock">${clock(Math.floor(spent()/1000))}</b><small>${w.since?esc(w.n):'Paused'}</small>`,{cls:'clock',aria:w.since?'Pause the clock':'Resume the clock'})}${button('finish','','Finish')}</div>`,
     view:`<div class="stack">${w.list?w.items.map(readItem).join(''):w.items.map(card).join('')}${button('discard','','Cancel this workout',{cls:'plain'})}</div>`,
     foot:`<div>${timer?.rest?`<div class="rest" id="rest"><output></output>${button('restMore','','+30 s')}${button('restSkip','','Skip')}<i></i></div>`:''}<div class="dock">${p?button(p.act,p.v,p.label,{cls:'go'}):button('finish','','Finish workout',{cls:'go'})}${p&&p.act!=='nextItem'&&more?button('nextItem','','Next',{cls:'alt'}):''}</div></div>`
   }

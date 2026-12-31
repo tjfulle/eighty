@@ -2,7 +2,7 @@
 // What comes out of a link was written by someone else, so everything in it is checked before it's used.
 import{slug}from'./drills.js'
 
-const TAG='#routine=',SKILLS=['warmup','armcare','throwing','speed','agility','strength','hitting','catching','infield','recovery']
+const TAG='#routine=',SKILLS=['warmup','armcare','throwing','speed','agility','strength','hitting','catching','infield','hands','recovery']
 const text=(v,max)=>typeof v==='string'?v.trim().slice(0,max):'',whole=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max?v:undefined
 const some=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==''&&v!==false))
 export const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'?u.href.slice(0,300):''}catch{return''}}

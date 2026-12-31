@@ -1,13 +1,13 @@
 // The week he trains by: seven days across, and a row for each kind of work. Once he accepts it, it repeats every week.
-import{DAYS,KINDS,POSITION_WORK,hasKind,kindOf,positionSkills,toggleKind,typicalWeek,weekProblems}from'./planner.js'
+import{DAYS,KINDS,POSITION_WORK,hasKind,kindOf,positionWork,toggleKind,typicalWeek,weekProblems}from'./planner.js'
 import{button,esc,note}from'./ui.js'
 
-const NAMES={speed:'Speed & agility',strength:'Strength',throwing:'Throwing',pitching:'Pitching',catching:'Catching',firstbase:'1B skills',infield:'IF skills',outfield:'OF skills',hitting:'Hitting'}
+const NAMES={speed:'Speed & agility',strength:'Strength',throwing:'Throwing',hands:'Daily hands',pitching:'Pitching',catching:'Catching',firstbase:'1B skills',infield:'IF skills',outfield:'OF skills',hitting:'Hitting'}
 let week,state,kinds,others
 
 export function openWeek(from){
   state=from;week=(from.plan||typicalWeek(from)).week
-  const mine=positionSkills(state.profile)
+  const mine=positionWork(state.profile)
   kinds=KINDS.filter(k=>!POSITION_WORK.includes(k)||mine.includes(k)||week.some(d=>hasKind(d,k,state.routines)))
   // Routines he built, and things like recovery, get a row each.
   others=[...new Set(week.flat().filter(e=>!kindOf(e,state.routines)).map(e=>e.routine))]

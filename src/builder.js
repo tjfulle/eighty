@@ -7,7 +7,7 @@ import{NAME}from'./store.js'
 import{$,button,closeSheet,esc,icon,note,sheet}from'./ui.js'
 
 const KEPT=NAME+'-builder'
-export const SKILL_NAMES={infield:'Infield',catching:'Catching',hitting:'Hitting',throwing:'Throwing',speed:'Speed',agility:'Agility',strength:'Strength',armcare:'Arm care',warmup:'Warm-up',recovery:'Recovery'}
+export const SKILL_NAMES={infield:'Infield',hands:'Daily hands',catching:'Catching',hitting:'Hitting',throwing:'Throwing',speed:'Speed',agility:'Agility',strength:'Strength',armcare:'Arm care',warmup:'Warm-up',recovery:'Recovery'}
 let state,tab='routines',skill='',solo=false,filmed=false,find='',draft=null,item,drill,shared
 try{draft=JSON.parse(localStorage.getItem(KEPT))}catch{/* start clean */}
 const keep=()=>{try{draft?localStorage.setItem(KEPT,JSON.stringify(draft)):localStorage.removeItem(KEPT)}catch{/* still on screen */}}

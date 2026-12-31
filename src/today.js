@@ -2,13 +2,13 @@
 import{art}from'./art.js'
 import{addDays,dayOf,daysBetween,weekStart,weekday}from'./days.js'
 import{eventRow,eventsOn,weekEvents}from'./events.js'
-import{KINDS,POSITION_WORK,armFeel,easierThan,kindOf,overLimit,planDay,positionSkills}from'./planner.js'
+import{KINDS,POSITION_WORK,armFeel,easierThan,kindOf,overLimit,planDay,positionWork}from'./planner.js'
 import{FEELS,METRICS,SLEEP}from'./records.js'
 import{NAME}from'./store.js'
 import{button,comingSoon,esc,icon,note,sheet,shortDay,tabs,topBar}from'./ui.js'
 import{current,setsText}from'./workout.js'
 
-const SKILLS=[['warmup','Warm-up','sun'],['throwing','Throwing','ball'],['speed','Speed & agility','bolt'],['strength','Strength','lift'],['hitting','Hitting','bat'],['pitching','Pitching','ball'],['catching','Catching','mitt'],['firstbase','First base','diamond'],['infield','Infield','diamond'],['outfield','Outfield','mitt'],['recovery','Recovery','moon']]
+const SKILLS=[['warmup','Pregame','sun'],['throwing','Throwing','ball'],['speed','Speed & agility','bolt'],['strength','Strength','lift'],['hitting','Hitting','bat'],['hands','Daily hands','hand'],['pitching','Pitching','ball'],['catching','Catching','mitt'],['firstbase','First base','diamond'],['infield','Infield','diamond'],['outfield','Outfield','mitt'],['recovery','Recovery','moon']]
 // Soreness often shows up the next day, so ask once in the two days after hard throwing.
 function askArm({sessions,checks},day){
   const hard=sessions.filter(s=>s.arm===2&&s.day<day).at(-1)
@@ -42,7 +42,8 @@ const usable=r=>r&&r.items.length&&!r.hidden
 function planToday(s,day){
   const plan=planDay(s,day),{by,added,off}=changes(day)
   const extra=added.map(a=>({routine:s.routines[a.id],why:'Added today',added:a})).filter(({routine:r,added:a})=>usable(r)&&!overLimit(s,day,r)&&!s.sessions.some(d=>d.at>=a.at&&skillOf(d)===r.skill))
-  return{...plan,items:[...plan.items.filter(q=>!off.includes(offKey(q.routine))),...extra].map(q=>{const r=!q.routine.mine&&s.routines[by[q.routine.skill]];return usable(r)&&!overLimit(s,day,r)?{...q,routine:r,why:'Your pick'}:q})}
+  const items=[...plan.items.filter(q=>!off.includes(offKey(q.routine))),...extra].map(q=>{const r=!q.routine.mine&&s.routines[by[q.routine.skill]];return usable(r)&&!overLimit(s,day,r)?{...q,routine:r,why:'Your pick'}:q})
+  return{...plan,items}
 }
 const versions=(s,skill)=>Object.values(s.routines).filter(r=>r.skill===skill&&!r.checklist&&usable(r))
 
@@ -90,8 +91,9 @@ function weekPanel(s,today){
 export const weekMove=by=>{week+=by}
 export function daySheet(s,day){
   const list=s.sessions.filter(q=>q.day===day),on=eventsOn(s.events,day),left=plannedOn(s,day)
+  const c=s.checkIns[day]||{},arm=armToday(s,day),answers=[['Feeling',c.feel&&c.feel+' of 5'],['Sleep',c.sleep&&c.sleep+' hours'],['Arm',arm&&arm[0].toUpperCase()+arm.slice(1)],['Protein',c.protein&&'Hit target']].filter(q=>q[1])
   const part=(name,rows)=>rows.length?`<h2>${name}</h2><div class="big">${rows.join('')}</div>`:''
-  sheet(`<h1>${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</h1>${part('Events',on.map(eventRow))}${part('Done',list.map(q=>button('session',q.key,`${esc(q.n)}<small>${[q.min&&q.min+' min',q.did.length&&`${q.did.length} drill${q.did.length===1?'':'s'}`].filter(Boolean).join(', ')}</small>`)))}${left.length?`<h2>Planned</h2><p>${left.map(r=>esc(r.n)).join('<br>')}</p>`:''}${on.length||list.length||left.length?'':`<p class="soft">${day<dayOf()?'Nothing logged.':'Nothing planned.'}</p>`}<div class="stk">${button('close','','Close',{cls:'alt'})}</div>`)
+  sheet(`<h1>${shortDay(day,{weekday:'long',month:'long',day:'numeric'})}</h1>${part('Events',on.map(eventRow))}${part('Done',list.map(q=>button('session',q.key,`${esc(q.n)}<small>${[q.min&&q.min+' min',q.did.length&&`${q.did.length} drill${q.did.length===1?'':'s'}`].filter(Boolean).join(', ')}</small>`)))}${left.length?`<h2>Planned</h2><p>${left.map(r=>esc(r.n)).join('<br>')}</p>`:''}${answers.length?`<h2>Check in</h2><dl class="info">${answers.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`:''}${on.length||list.length||left.length||answers.length?'':`<p class="soft">${day<dayOf()?'Nothing logged.':'Nothing planned.'}</p>`}<div class="stk">${button('close','','Close',{cls:'alt'})}</div>`)
 }
 
 export function todayPage(s,backup){
@@ -120,7 +122,7 @@ export function todayPage(s,backup){
 
 // ---------- Sheets ----------
 export function addSheet(s){
-  sheet(`<h1>Add a workout</h1><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionSkills(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>`)).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`)
+  sheet(`<h1>Add a workout</h1><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionWork(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>`)).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`)
 }
 const lastDone=(s,r)=>s.sessions.filter(q=>q.routine===r.id).at(-1)
 /** Opens a skill on today's workout, or else the one he's gone longest without. */

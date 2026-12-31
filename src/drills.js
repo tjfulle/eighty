@@ -39,6 +39,7 @@ const all=[
   ...group({skill:'catching'},['Barehand short hops','Blocking footwork','Glove-to-hand transfers','Quick feet, no ball','Throwing footwork, no ball','Wall receiving']),
 
   ...group({skill:'infield'},['Fielding position, L/R','Backhand, shuffle left','Forehand, shuffle right','Ready position to sprint','Lateral, hand in glove','Lateral to scap squeeze','Lateral to throw','Slow roller footwork, no throw','Wall ball']),
+  ...group({skill:'infield'},['Wall short hop, straight on','Wall short hop, glove side','Wall short hop, backhand','Two hands, funnel to chest','Glove side, one hand','Backhand, right foot forward','Backhand, left foot forward','Rapid-fire short hops','Field to power position','Slow roller off the wall']),
   ...group({skill:'infield',partner:true},['Funneling','Short hop, straight on','Short hop, backhand','Short hop, glove side','Choose your hop',['Fungos',{arm:1}],['Throws to first, game speed',{arm:2}]]),
 
   ...group({skill:'recovery'},['Hip flexor stretch','90/90 hold','Deep squat hold, heels down','Cross-body shoulder stretch','Easy walk'])

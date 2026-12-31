@@ -6,7 +6,8 @@ import{load}from'./routines.js'
 export const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 const POSITION_SKILLS={P:'pitching',C:'catching','1B':'firstbase','2B':'infield','3B':'infield',SS:'infield',LF:'outfield',CF:'outfield',RF:'outfield'}
 /** The work that depends on position. Pitching, first base and outfield have no workouts yet. */
-export const POSITION_WORK=[...new Set(Object.values(POSITION_SKILLS))]
+const HANDS='hands'
+export const POSITION_WORK=[HANDS,...new Set(Object.values(POSITION_SKILLS))]
 const ARM_SKILLS=['throwing',...POSITION_WORK]
 
 // ---------- The arm ----------
@@ -65,8 +66,8 @@ export function overLimit(state,day,routine){
 }
 const suggest=(entry,routine,why='')=>({entry,routine,why})
 
-/** Daily work: throwing and hitting. It's skipped when missed, and doesn't count as the day's big work. */
-const isDaily=({skill})=>['throwing','hitting'].includes(skill)
+/** Daily work: throwing, hitting and hands. It's skipped when missed, and doesn't count as the day's big work. */
+const isDaily=({skill})=>['throwing','hitting',HANDS].includes(skill)
 
 const THROWS=['distance-throw','full-throw','easy-throw']
 /** The next day of the throwing cycle. It follows what he last did, not the calendar. */
@@ -142,10 +143,12 @@ export function planDay(state,day){
 // ---------- The week ----------
 /** The position work he does, main position first. */
 export const positionSkills=profile=>[...new Set(profile.positions.map(p=>POSITION_SKILLS[p]))]
+/** All the position work he can plan. Infielders and first basemen have daily hands too. */
+export const positionWork=profile=>{const s=positionSkills(profile);return s.some(k=>k==='infield'||k==='firstbase')?[HANDS,...s]:s}
 const routineFor=(entry,routines)=>routines[entry.routine]||Object.values(routines).find(r=>r.skill===entry.skill&&!r.solo&&!r.checklist)
 
 /** What can go in a day, in the order he does it, and the skills each covers. */
-const SKILLS={speed:['speed','agility'],strength:['strength'],throwing:['throwing'],pitching:['pitching'],catching:['catching'],firstbase:['firstbase'],infield:['infield'],outfield:['outfield'],hitting:['hitting']}
+const SKILLS={hands:[HANDS],speed:['speed','agility'],strength:['strength'],throwing:['throwing'],pitching:['pitching'],catching:['catching'],firstbase:['firstbase'],infield:['infield'],outfield:['outfield'],hitting:['hitting']}
 export const KINDS=Object.keys(SKILLS)
 /** The kind an entry belongs to. Routines he built, and things like recovery, have none. */
 export const kindOf=(entry,routines)=>routines[entry.routine]?.mine?undefined:KINDS.find(k=>SKILLS[k].includes(entry.skill||routines[entry.routine]?.skill))
@@ -192,5 +195,7 @@ export function typicalWeek(state){
   const[main,second]=positionSkills(state.profile)
   let week=TYPICAL_WEEK.map(()=>[])
   TYPICAL_WEEK.forEach((kinds,i)=>{for(const k of kinds){const kind={main,second}[k]||k;if(KINDS.includes(kind))week=toggleKind(week,kind==='pitching'&&i===4?1:i,kind,state)}})
+  // Infield workouts have the hands work in them already.
+  if(positionWork(state.profile).includes(HANDS))week=week.reduce((w,d,i)=>d.length&&!hasKind(d,'infield',state.routines)?toggleKind(w,i,HANDS,state):w,week)
   return{week}
 }

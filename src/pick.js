@@ -16,10 +16,10 @@ export function openPicks(from,kind,own){
 }
 // His own can stay empty.
 const empty=()=>list.find(r=>!picks[r.id].length&&!added[r.id].length&&!r.own)
-// Speed days have the agility drills too.
-const skillOf=q=>q.skill==='agility'?'speed':q.skill
+// Speed days have the agility drills too, and hands is infield work.
+const skillOf=q=>({agility:'speed',hands:'infield'})[q.skill]||q.skill
 /** Drills of the same skill that this workout doesn't have yet. */
-const addable=()=>{const has=[...ROUTINES[id].items.flatMap(i=>i.drills),...added[id]];return Object.values(state.drills).filter(d=>skillOf(d)===ROUTINES[id].skill&&!d.hidden&&!has.includes(d.id))}
+const addable=()=>{const has=[...ROUTINES[id].items.flatMap(i=>i.drills),...added[id]];return Object.values(state.drills).filter(d=>skillOf(d)===skillOf(ROUTINES[id])&&!d.hidden&&!has.includes(d.id))}
 
 /** Every drill he can build with, under the headings the shipped workouts of that skill use. */
 function groups(){

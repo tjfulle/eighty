@@ -1,5 +1,5 @@
 // Progress: his test numbers, lifts and counts, how each has changed, and every workout he's logged.
-import{dayOf,weekStart}from'./days.js'
+import{addDays,dayOf,weekStart}from'./days.js'
 import{numbers,trained}from'./history.js'
 import{METRICS}from'./records.js'
 import{$,button,esc,sheet,shortDay,tabs,topBar}from'./ui.js'
@@ -25,6 +25,13 @@ function changed(list,m){
 }
 // One number: how it has gone, with the latest beside its name.
 const plot=(act,k,m,list)=>button(act,k,`<span class="today"><b>${esc(m.n)}<small>${changed(list,m)}</small></b><span class="latest">${list.at(-1).v} <small>${esc(m.u)}</small></span></span>${chart(list,m)}`,{cls:'plot'})
+const FEEL={n:'How you feel',u:'',ends:['1 worn out','5 great']}
+/** The last 30 days of the check-in's 1 to 5. Single days jump around, so the words give the week's average. */
+function feelPlot({checkIns}){
+  const list=Object.values(checkIns).filter(c=>c.feel&&c.day>addDays(dayOf(),-30)).map(c=>({day:c.day,v:+c.feel})).sort((a,b)=>a.day<b.day?-1:1)
+  const lately=list.filter(q=>q.day>addDays(dayOf(),-7)),mean=lately.reduce((t,q)=>t+q.v,0)/lately.length
+  return list.length?`<div class="plot"><span class="today"><b>${FEEL.n}<small>${lately.length?'Average, last 7 days':'Nothing in the last 7 days'}</small></b>${lately.length?`<span class="latest">${+mean.toFixed(1)} <small>of 5</small></span>`:''}</span>${chart(list,FEEL)}</div>`:''
+}
 const FEW=5
 let shownLog=20,allWork=false
 export function progressPage(state){
@@ -34,6 +41,7 @@ export function progressPage(state){
     head:topBar(dayOf(),state.profile.photo),
     view:`<h1>Progress</h1><p class="soft">${week.length} workout${week.length===1?'':'s'}${mins?`, ${mins} min`:''} this week</p>
     ${tested.map(k=>plot('metric',k,METRICS[k],numbers(state,k))).join('')}${rest.length?`<div class="chips" style="margin-top:12px">${rest.map(k=>button('metric',k,'+ '+METRICS[k].n)).join('')}</div>`:''}
+    ${feelPlot(state)}
     <h2>In your workouts</h2>${work.length?(allWork?work:work.slice(0,FEW)).map(q=>plot('trend',q.id,q,q.list)).join('')+(work.length>FEW&&!allWork?button('allWork','',`Show all ${work.length}`,{cls:'alt wide'}):''):'<p class="soft">Lifts and anything you count show up here once you log them.</p>'}
     <h2>Log</h2>${sessions.length?sessions.toReversed().slice(0,shownLog).map(s=>button('session',s.key,`<b>${esc(s.n)}<small>${shortDay(s.day)}</small></b><span class="soft">${s.min?s.min+' min':''}</span>`,{cls:'today'})).join('')+(sessions.length>shownLog?button('logMore','','Show more',{cls:'alt wide'}):''):'<p class="soft">Finished workouts are listed here.</p>'}`,
     foot:tabs('progress')
@@ -44,9 +52,9 @@ function chart(list,m){
   // One day of numbers has no trend to draw.
   if(list[0]?.day===list.at(-1)?.day)return''
   const at=q=>Date.parse(q.day),from=at(list[0]),span=at(list.at(-1))-from
-  const vs=list.map(q=>q.v),lo=Math.min(...vs),hi=Math.max(...vs)
+  const vs=list.map(q=>q.v),[lo,hi]=m.ends?[1,5]:[Math.min(...vs),Math.max(...vs)]
   const xy=q=>[72+(at(q)-from)/span*240,hi===lo?60:104-(q.v-lo)/(hi-lo)*80].map(n=>n.toFixed(1))
-  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${esc(m.n)} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="rule" d="M64 24H320M64 104H320"/><text x="0" y="28">${hi} ${m.u}</text>${hi===lo?'':`<text x="0" y="108">${lo} ${m.u}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
+  return`<svg class="chart" viewBox="0 0 320 136" role="img" aria-label="${esc(m.n)} from ${list[0].v} to ${list.at(-1).v} ${m.u}"><path class="rule" d="M64 24H320M64 104H320"/><text x="0" y="28">${m.ends?.[1]??`${hi} ${m.u}`}</text>${hi===lo?'':`<text x="0" y="108">${m.ends?.[0]??`${lo} ${m.u}`}</text>`}<polyline points="${list.map(xy).join(' ')}"/>${list.map(q=>{const[x,y]=xy(q);return`<circle cx="${x}" cy="${y}" r="4.5"/>`}).join('')}<text x="64" y="130">${date(list[0].day)}</text><text x="320" y="130" text-anchor="end">${date(list.at(-1).day)}</text></svg>`
 }
 const FROM={setup:'From setup',practice:'From a workout'}
 function metricSheet(state,k){

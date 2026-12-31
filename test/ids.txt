@@ -226,3 +226,14 @@ lateral-band-walks
 routine speed-1
 routine speed-2
 routine speed-own
+wall-short-hop-straight-on
+wall-short-hop-glove-side
+wall-short-hop-backhand
+two-hands-funnel-to-chest
+glove-side-one-hand
+backhand-right-foot-forward
+backhand-left-foot-forward
+rapid-fire-short-hops
+field-to-power-position
+slow-roller-off-the-wall
+routine hands

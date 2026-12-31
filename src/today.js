@@ -41,7 +41,7 @@ export function takeOffToday(v){
 const usable=r=>r&&r.items.length&&!r.hidden
 function planToday(s,day){
   const plan=planDay(s,day),{by,added,off}=changes(day)
-  const extra=added.map(a=>({routine:s.routines[a.id],why:'Added today',added:a})).filter(({routine:r,added:a})=>usable(r)&&!overLimit(s,day,r)&&!s.sessions.some(d=>d.at>=a.at&&skillOf(d)===r.skill))
+  const extra=added.map(a=>({routine:s.routines[a.id],why:'Added today',added:a})).filter(({routine:r,added:a})=>usable(r)&&!overLimit(s,day,r)&&!s.sessions.some(d=>d.at>=a.at&&(r.mine?d.routine===r.id:skillOf(d)===r.skill)))
   const items=[...plan.items.filter(q=>!off.includes(offKey(q.routine))),...extra].map(q=>{const r=!q.routine.mine&&s.routines[by[q.routine.skill]];return usable(r)&&!overLimit(s,day,r)?{...q,routine:r,why:'Your pick'}:q})
   return{...plan,items}
 }
@@ -122,7 +122,8 @@ export function todayPage(s,backup){
 
 // ---------- Sheets ----------
 export function addSheet(s){
-  sheet(`<h1>Add a workout</h1><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionWork(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>`)).join('')}</div><div class="stk">${button('close','','Cancel')}</div>`)
+  const own=Object.values(s.routines).filter(r=>r.mine&&usable(r))
+  sheet(`<h1>Add a workout</h1><div class="tiles">${SKILLS.filter(([k])=>!POSITION_WORK.includes(k)||positionWork(s.profile).includes(k)).map(([k,n,i])=>button('skill',k,`${icon(i)}<span>${n}</span>`)).join('')}</div>${own.length?`<h2>Routines</h2><div class="big">${own.map(r=>button('look',r.id,`${esc(r.n)}<small>${r.by==='coach'?'From your coach, ':''}${about(r)}</small>`)).join('')}</div>`:''}<div class="stk">${button('close','','Cancel')}</div>`)
 }
 const lastDone=(s,r)=>s.sessions.filter(q=>q.routine===r.id).at(-1)
 /** Opens a skill on today's workout, or else the one he's gone longest without. */
@@ -139,7 +140,7 @@ export function swapSheet(s,skill){
 }
 /** What's in a routine, with the button to start it, or why he can't today. The others of its skill are tabs. */
 export function lookSheet(s,v){
-  const r=s.routines[v],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r),planned=planToday(s,dayOf()).items.filter(q=>q.routine.skill===r.skill),mine=planned.find(q=>q.routine===r),list=r.mine?[]:versions(s,r.skill)
+  const r=s.routines[v],stopped=overLimit(s,dayOf(),r),easier=stopped?.max&&easierThan(s,dayOf(),r),planned=planToday(s,dayOf()).items.filter(q=>r.mine?q.routine===r:q.routine.skill===r.skill),mine=planned.find(q=>q.routine===r),list=r.mine?[]:versions(s,r.skill)
   const row=(i,k)=>{const one=i.use==='one',drill=s.drills[i.drills[0]]?.n;return`<li><i>${k+1}</i><span>${esc(i.n||drill)}${one?i.n?`<small>${esc(drill)}</small>`:'':`<small>${i.drills.map(d=>esc(s.drills[d]?.n)).join(', ')}</small>`}</span><b class="soft">${esc(i.text)}</b></li>`}
   sheet(`<div class="lookhead"><div><h1>${esc(r.n)}</h1><p class="soft">${about(r)}</p></div>${art(r.skill,r.id)}</div>${list.length>1?`<div class="chips versions">${list.map(q=>button('look',q.id,`${esc(q.n)}<small>${esc(q.focus||'')}</small>`,{on:q===r})).join('')}${ownButton(s,r.skill)}</div>`:''}<ol class="rows">${r.items.map(row).join('')}</ol>${stopped?note(esc(stopped.why),true):''}
   <div class="stk">${stopped?easier?button('start',easier.id,'Do '+esc(easier.n)+' instead',{cls:'go'}):'':button('start',v,'Start workout',{cls:'go'})+(!mine?planned.length?button('swapTodayTo',v,'Swap it into today',{cls:'alt'}):button('addToday',v,'Add to today',{cls:'alt'}):'')}${button('close','','Close')}</div>`)

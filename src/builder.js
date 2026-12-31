@@ -3,7 +3,7 @@ import{DRILLS,slug}from'./drills.js'
 import{DAYS,weekProblems}from'./planner.js'
 import{ROUTINES,load}from'./routines.js'
 import{cleanDrill,fromLink,safeUrl,toLink}from'./share.js'
-import{NAME}from'./store.js'
+import{COACH,NAME}from'./store.js'
 import{$,button,closeSheet,esc,icon,note,sheet}from'./ui.js'
 
 const KEPT=NAME+'-builder'
@@ -25,6 +25,8 @@ const facts=r=>{
   return[`${r.items.length} item${r.items.length===1?'':'s'}`,`about ${r.min||minutes(r)} min`,alone?'solo':'needs a partner',l.arm===2?'hard throwing':'',l.legs===2?'heavy legs':''].filter(Boolean).join(', ')
 }
 const mine=()=>Object.values(state.routines).filter(r=>r.mine&&!r.hidden)
+// Only the coach changes the coach's routines. The athlete can copy one.
+const canEdit=r=>r.mine&&(COACH||r.by!=='coach')
 const doseText=({sets,lo,hi,secs})=>secs?(sets?sets+' × ':'')+(secs%60?secs+' s':secs/60+' min'):sets?sets+(lo?` × ${lo===hi||!hi?lo:lo+'–'+hi}`:' sets'):''
 // Starts with the amount the drill has in a shipped routine.
 function newItem(id){
@@ -39,11 +41,16 @@ const matches=()=>Object.values(state.drills).filter(d=>!d.hidden&&(!skill||d.sk
 /** A button to the drill's video, or to a YouTube search when it has none. */
 const watch=d=>`<a class="play${d.video?'':' find'}" href="${esc(d.video||'https://www.youtube.com/results?search_query='+encodeURIComponent((['strength','warmup','recovery','armcare'].includes(d.skill)?'how to ':'baseball '+SKILL_NAMES[d.skill]+' drill ')+d.n))}" target="_blank" rel="noopener" aria-label="${d.video?'Video of':'Search YouTube for'} ${esc(d.n)}">${d.video?icon('play')+'Video':'Find'}</a>`
 const rows=()=>matches().map(d=>`<div class="dr">${button('b-drill',d.id,`${esc(d.n)}<small>${SKILL_NAMES[d.skill]}${d.partner?', partner':''}${d.arm===2?', hard throwing':''}${DRILLS[d.id]?'':', added by you'}</small>`)}${watch(d)}${draft?button('b-put',d.id,'+',{cls:'plus',aria:'Add '+d.n}):''}</div>`).join('')||'<p class="soft" style="padding:14px 0">No drills match.</p>'
-const library=()=>`<input id="b-find" type="search" value="${esc(find)}" placeholder="Search drills" autocomplete="off" aria-label="Search drills"><div class="chips" style="margin-top:10px">${button('b-filmed','','Has a video',{on:filmed})}${button('b-solo','','Solo only',{on:solo})}${Object.entries(SKILL_NAMES).map(([k,n])=>button('b-skill',k,n,{on:skill===k})).join('')}</div>${button('b-newDrill','','Add your own drill',{cls:'alt wide'})}<div id="b-rows" style="margin-top:12px">${rows()}</div>`
+const library=()=>`<input id="b-find" type="search" value="${esc(find)}" placeholder="Search drills" autocomplete="off" aria-label="Search drills"><div class="chips" style="margin-top:10px">${button('b-filmed','','Has a video',{on:filmed})}${button('b-solo','','Solo only',{on:solo})}${Object.entries(SKILL_NAMES).filter(([k])=>k!=='hands').map(([k,n])=>button('b-skill',k,n,{on:skill===k})).join('')}</div>${button('b-newDrill','','Add your own drill',{cls:'alt wide'})}<div id="b-rows" style="margin-top:12px">${rows()}</div>`
 const card=r=>button('b-routine',r.id,`<b>${esc(r.n)}<small>${facts(r)}</small></b>`,{cls:'today'})
+/** Every routine there is, and the ways to make or bring in another. */
+export const routineList=()=>{
+  const coachs=mine().filter(r=>r.by==='coach'),his=mine().filter(r=>r.by!=='coach'),part=(name,list)=>list.length?`<h2>${name}</h2>${list.map(card).join('')}`:''
+  return`${button('b-new','',draft?'Keep building “'+esc(draft.n||'your routine')+'”':'Build a routine',{cls:'go wide'})}${button('b-paste','','Add one from a link',{cls:'alt wide'})}${part(COACH?'From you':'From your coach',coachs)}${part(COACH?'His own':'Mine',his)}${part('Ready to go',Object.values(state.routines).filter(r=>!r.mine&&!r.checklist&&r.items.length&&!r.hidden))}`
+}
 export const drillsPage=()=>({
   view:`<h1>Drills</h1><div class="seg" style="margin-top:12px">${button('b-tab','routines','Routines',{on:tab==='routines'})}${button('b-tab','all','All drills',{on:tab==='all'})}</div>
-  ${tab==='all'?`<div style="margin-top:14px">${library()}</div>`:`${button('b-new','',draft?'Keep building “'+esc(draft.n||'your routine')+'”':'Build a routine',{cls:'go wide'})}${mine().length?`<h2>Mine</h2>${mine().map(card).join('')}`:''}<h2>Ready to go</h2>${Object.values(state.routines).filter(r=>!r.mine&&!r.checklist&&r.items.length&&!r.hidden).map(card).join('')}`}`,
+  ${tab==='all'?`<div style="margin-top:14px">${library()}</div>`:routineList()}`,
   foot:button('go','home','Back',{cls:'alt'})
 })
 export function buildPage(){
@@ -61,8 +68,8 @@ const list=r=>`<dl>${r.items.map(i=>`<dt>${esc(itemName(i))}</dt><dd>${esc(i.tex
 function routineSheet(id){
   const r=state.routines[id],{plan}=state,on=i=>plan.week[i].some(e=>e.routine===id),wrong=plan?weekProblems(plan,state):[]
   sheet(`<h1>${esc(r.n)}</h1><p class="soft">${facts(r)}</p>${list(r)}
-  ${plan?`<h2>Put it in my week</h2><div class="seg">${DAYS.map((d,i)=>button('b-day',id+':'+i,d.slice(0,3),{on:on(i)})).join('')}</div>${wrong.length?note(wrong.map(esc).join('<br>')):''}`:''}
-  <div class="stk">${plan?button('start',id,'Start it now',{cls:'go'}):''}${r.mine?button('b-edit',id,'Edit',{cls:'alt'}):button('b-copy',id,'Make my own version',{cls:'alt'})}${button('b-share',id,'Share it',{cls:'alt'})}${r.mine?button('b-delete',id,'Delete'):''}${button('close','','Close')}</div>`)
+  ${plan?`<h2>Put it in ${COACH?'his':'my'} week</h2><div class="seg">${DAYS.map((d,i)=>button('b-day',id+':'+i,d.slice(0,3),{on:on(i)})).join('')}</div>${wrong.length?note(wrong.map(esc).join('<br>')):''}`:''}
+  <div class="stk">${plan&&!COACH?button('start',id,'Start it now',{cls:'go'}):''}${canEdit(r)?button('b-edit',id,'Edit',{cls:'alt'}):button('b-copy',id,'Make my own version',{cls:'alt'})}${button('b-share',id,'Share it',{cls:'alt'})}${canEdit(r)?button('b-delete',id,'Delete'):''}${button('close','','Close')}</div>`)
 }
 const step=(key,label,v,unit='')=>`<div class="count"><b>${label}</b><div class="stepper">${button('b-dose',key+':-1','−',{aria:'Less'})}<output>${v}${unit}</output>${button('b-dose',key+':1','+',{aria:'More'})}</div></div>`
 const HOW=[['reps','Sets and reps'],['sets','Just sets'],['time','Timed'],['','No amount']]
@@ -88,7 +95,7 @@ export function offerShared(from,hash){
   state=from;shared=fromLink(hash,state.drills)
   if(!shared)return false
   const all={...state.drills,...Object.fromEntries(shared.drills.map(d=>[d.id,d]))},was=state;state={...state,drills:all}
-  sheet(`<p class="soft">Someone shared a routine</p><h1>${esc(shared.n)}</h1><p class="soft">${facts(shared)}</p>${list(shared)}${shared.drills.length?note(`Comes with ${shared.drills.length} new drill${shared.drills.length===1?'':'s'}: ${shared.drills.map(d=>esc(d.n)).join(', ')}.`):''}<div class="stk">${button('b-accept','','Add it to mine',{cls:'go'})}${button('close','','No thanks')}</div>`)
+  sheet(`<p class="soft">Someone shared a routine</p><h1>${esc(shared.n)}</h1><p class="soft">${facts(shared)}</p>${list(shared)}${shared.drills.length?note(`Comes with ${shared.drills.length} new drill${shared.drills.length===1?'':'s'}: ${shared.drills.map(d=>esc(d.n)).join(', ')}.`):''}<div class="stk">${button('b-accept','',COACH?'Add it to his':'Add it to mine',{cls:'go'})}${button('close','','No thanks')}</div>`)
   state=was
   return true
 }
@@ -96,17 +103,17 @@ export function offerShared(from,hash){
 /** `save(records)` stores and returns whether it worked. `fresh()` reads the records again. */
 export function builderActions({redraw,save,fresh,show,base}){
   const reread=()=>{state=fresh()},change=()=>{keep();redraw()}
-  const record=({saved,...r})=>({['r-'+r.id]:{id:r.id,n:r.n,skill:most(drillsOf(r).map(d=>d.skill)),min:minutes(r),mine:true,...(r.arm&&{arm:r.arm}),items:r.items}})
-  const newId=()=>'mine-'+Date.now().toString(36)
+  const record=({saved,...r})=>({['r-'+r.id]:{id:r.id,n:r.n,skill:most(drillsOf(r).map(d=>d.skill)),min:minutes(r),mine:true,...(r.by&&{by:r.by}),...(r.arm&&{arm:r.arm}),items:r.items}})
+  const blank=()=>({id:'mine-'+Date.now().toString(36),...(COACH&&{by:'coach'})})
   const build=d=>{draft=d;find=skill='';keep();closeSheet();show('build')}
   const move=(k,by)=>{const l=draft.items;[l[k],l[k+by]]=[l[k+by],l[k]];change()}
   const withoutRoutine=id=>state.plan&&{plan:{...state.plan,week:state.plan.week.map(d=>d.filter(e=>e.routine!==id))}}
   return{
     'b-tab':v=>{tab=v;redraw()},'b-solo':()=>{solo=!solo;redraw()},'b-filmed':()=>{filmed=!filmed;redraw()},'b-skill':v=>{skill=skill===v?'':v;redraw()},
     'b-routine':routineSheet,'b-drill':drillSheet,
-    'b-new':()=>draft?show('build'):build({id:newId(),n:'',items:[]}),
-    'b-copy':id=>{const r=state.routines[id];build({id:newId(),n:'My '+r.n,arm:r.arm,items:structuredClone(r.items)})},
-    'b-edit':id=>{const{n,arm,items}=state.routines[id];build({id,n,arm,items:structuredClone(items),saved:true})},
+    'b-new':()=>draft?show('build'):build({...blank(),n:'',items:[]}),
+    'b-copy':id=>{const r=state.routines[id];build({...blank(),n:'My '+r.n,arm:r.arm,items:structuredClone(r.items)})},
+    'b-edit':id=>{const{n,arm,by,items}=state.routines[id];build({id,n,arm,by,items:structuredClone(items),saved:true})},
     'b-put':id=>{draft.items.push(newItem(id));if($('#sheet').open)closeSheet();change()},
     'b-cut':v=>{draft.items.splice(v,1);change()},'b-up':v=>move(+v,-1),'b-down':v=>move(+v,1),
     'b-item':v=>{item=+v;itemSheet()},
@@ -129,7 +136,9 @@ export function builderActions({redraw,save,fresh,show,base}){
       let copied=false;try{await navigator.clipboard.writeText(url);copied=true}catch{/* shown below instead */}
       sheet(`<h1>${copied?'Link copied':'Copy this link'}</h1><p class="soft">Send it to anyone with Eighty. They get their own copy. It has the drills in it and nothing about you.</p><textarea rows="4" readonly aria-label="Link" style="margin-top:14px">${esc(url)}</textarea><div class="stk">${button('close','','Done',{cls:'go'})}</div>`)
     },
-    'b-accept':()=>{const r={id:newId(),n:shared.n,arm:shared.arm,items:shared.items};state={...state,drills:{...state.drills,...Object.fromEntries(shared.drills.map(d=>[d.id,d]))}};if(save({...Object.fromEntries(shared.drills.map(d=>['d-'+d.id,d])),...record(r)})){tab='routines';closeSheet();show('drills')}},
+    'b-paste':()=>sheet(`<h1>Add one from a link</h1><p class="soft">Paste a routine link someone sent.</p><textarea id="b-link" rows="4" aria-label="Link" style="margin-top:14px"></textarea><p class="note warn" id="b-badLink" hidden>That isn’t a whole routine link. Copy it again.</p><div class="stk">${button('b-pasted','','Next',{cls:'go'})}${button('close','','Cancel')}</div>`),
+    'b-pasted':()=>{const v=$('#b-link').value.trim();if(!offerShared(state,v.slice(Math.max(0,v.indexOf('#')))))$('#b-badLink').hidden=false},
+    'b-accept':()=>{const r={...blank(),n:shared.n,arm:shared.arm,items:shared.items};state={...state,drills:{...state.drills,...Object.fromEntries(shared.drills.map(d=>[d.id,d]))}};if(save({...Object.fromEntries(shared.drills.map(d=>['d-'+d.id,d])),...record(r)})){tab='routines';closeSheet();show('drills')}},
     'b-newDrill':()=>{drill={n:find,skill:skill||'infield',arm:0,legs:0,partner:false,log:''};ownSheet()},
     'b-editDrill':id=>{drill={partner:false,log:'',...state.drills[id],key:true};ownSheet()},
     'b-set':v=>{const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);drill[k]=k==='arm'||k==='legs'?+x:k==='partner'?x==='true':x;ownSheet()},

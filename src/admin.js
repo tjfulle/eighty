@@ -1,5 +1,5 @@
 // The coach's page: how one athlete is doing, his log, and the drills. It works on his GitHub repo through its own copy.
-import{SKILL_NAMES,builderActions,builderInput,openDrills}from'./builder.js'
+import{SKILL_NAMES,buildPage,builderActions,builderInput,building,openDrills,routineList}from'./builder.js'
 import{addDays,dayOf,daysBetween,weekStart}from'./days.js'
 import{eventActions,eventInput,eventList,eventRow,eventsOn}from'./events.js'
 import{lastSets,timesDone,trained,weekOf}from'./history.js'
@@ -17,7 +17,7 @@ import{setsText}from'./workout.js'
 
 const WEEKS=12
 const store=openStore(),state=()=>readAll(store.records),connected=()=>store.sync.token&&store.records.profile
-let back=0,filter='',shown=40,skill='hitting',syncProblem=''
+let back=0,filter='',shown=40,skill='hitting',syncProblem='',making=false
 
 const short=day=>shortDay(day,{month:'short',day:'numeric'}),dash=n=>n||'–'
 const time=min=>!min?'–':min<60?min+' min':`${Math.floor(min/60)} h${min%60?` ${min%60} min`:''}`
@@ -85,12 +85,18 @@ function drillsPage(s){
   ${list.map(d=>{const n=timesDone(s.sessions,d.id).length;return`<div class="dr ${d.hidden?'off':''}"><div><b>${esc(d.n)}</b><small>${[d.hidden&&'Hidden',n&&`done ${n} time${n===1?'':'s'}`,esc(d.note)].filter(Boolean).join('. ')}</small></div>${d.video?`<a href="${esc(d.video)}" target="_blank" rel="noopener">Video</a>`:''}${button('b-editDrill',d.id,'Edit',{aria:'Edit '+d.n})}${button('hide',d.id,d.hidden?'Show':'Hide',{aria:`${d.hidden?'Show':'Hide'} ${d.n}`})}</div>`}).join('')}`
 }
 
+// ---------- Routines ----------
+function routinesPage(){
+  if(!making||!building())return`<h1>Routines</h1><p class="soft" style="margin:6px 0 14px">Build one and it’s in his app the next time he opens it. Tap one to put it in his week or send it to someone else.</p>${routineList()}`
+  const{view,foot}=buildPage();return`${view}<div class="buildbar">${foot}</div>`
+}
+
 // ---------- Settings ----------
 const settingsPage=()=>`<h1>Settings</h1>${connected()?panel('Connected',`<p>${esc(store.records.profile.name||'His training')}, from ${esc(store.sync.repo)}</p><p class="soft">${esc(syncProblem)||(store.sync.at?`Last synced ${new Date(store.sync.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}.`:'')}</p>${button('disconnect','','Disconnect',{cls:'alt wide'})}`)
   :panel('Connect to an athlete',`<p class="soft">Use the GitHub repo he backs up to. His app has its name under Settings. You need a token for it too: use his, or have him ${link(NEW_TOKEN,'make a new one')} from his GitHub account.</p>${FORM}`)}<a class="btn alt wide" href="../">Open the athlete app</a>`
 
 // ---------- Showing it ----------
-const PAGES={athlete:athletePage,log:logPage,drills:drillsPage}
+const PAGES={athlete:athletePage,log:logPage,routines:routinesPage,drills:drillsPage}
 const here=()=>!connected()?'settings':location.hash.slice(1)in PAGES||location.hash==='#settings'?location.hash.slice(1):'athlete'
 function redraw(){
   const s=state(),now=here();openDrills(s)
@@ -123,7 +129,7 @@ const ACTIONS={
   hide:id=>{const d=state().drills[id];if(save({['d-'+id]:{...store.records['d-'+id],id,hidden:!d.hidden}}))redraw()},
   ...metricsActions({state,save,redraw}),
   ...eventActions({redraw,from:()=>({list:()=>state().events,save:(key,e)=>save({[key]:e})})}),
-  ...builderActions({redraw,save,fresh:state}),
+  ...builderActions({redraw,save,fresh:state,base:()=>new URL('../',location.href.split('#')[0]).href,show:next=>{making=next==='build';redraw();scrollTo(0,0)}}),
   ...settingsActions({
     done:()=>{location.hash='athlete';redraw()},
     connect:async(repo,token)=>{

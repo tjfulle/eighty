@@ -29,7 +29,7 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 
 ## Admin
 
-https://tjfulle.github.io/eighty/admin/ is for a coach or parent. It shows one athlete's weeks, numbers and check-ins, fixes the log, and changes the drills. It connects to his private GitHub repo with a token, like his app does. The page is public but shows nothing until it's connected. It keeps its own copy of the records, so it's safe to use on the athlete's own phone.
+https://tjfulle.github.io/eighty/admin/ is for a coach or parent. It shows one athlete's weeks, numbers and check-ins, fixes the log, builds routines, and changes the drills. A routine is saved in his log (`by: 'coach'`), so he can use it but not change it. To give it to another athlete, share its link. It connects to his private GitHub repo with a token, like his app does. The page is public but shows nothing until it's connected. It keeps its own copy of the records, so it's safe to use on the athlete's own phone.
 
 If two devices change the same record before syncing, the last to sync wins.
 

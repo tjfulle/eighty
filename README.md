@@ -24,6 +24,7 @@ Baseball training for one athlete. Working name. Setup, the week, today's plan, 
 | `src/share.js` | a routine as a link, and checking one that comes in |
 | `src/workout.js` | a workout in progress, and finishing it |
 | `admin/index.html`, `src/admin.js` | the coach's page |
+| `src/log.js` | fixing a finished workout, for both pages |
 | `src/ui.js`, `src/sound.js` | helpers every screen uses |
 
 ## Admin

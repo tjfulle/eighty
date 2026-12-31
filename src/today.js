@@ -151,5 +151,5 @@ export function didList(s,d){
 }
 export function sessionSheet(s,key){
   const d=s.sessions.find(q=>q.key===key)
-  sheet(`<h1>${esc(d.n)}</h1><p class="soft">${shortDay(d.day)}${d.min?`, ${d.min} min`:''}${d.feel?`, arm ${d.feel}`:''}</p>${didList(s,d)}<div class="stk">${button('close','','Close',{cls:'alt'})}${button('drop',key,'Delete this workout')}</div>`)
+  sheet(`<h1>${esc(d.n)}</h1><p class="soft">${shortDay(d.day)}${d.min?`, ${d.min} min`:''}${d.feel?`, arm ${d.feel}`:''}</p>${didList(s,d)}<div class="stk">${button('logEdit',key,'Edit',{cls:'alt'})}${button('close','','Close')}</div>`)
 }

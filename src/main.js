@@ -8,6 +8,7 @@ import{openPicks,picksActions,picksPage}from'./pick.js'
 import{readAll}from'./records.js'
 import{pickKey,picksOf,shippedItem}from'./routines.js'
 import{NAME,openStore}from'./store.js'
+import{logActions}from'./log.js'
 import{backupPage,backupStatus,importPage,logOutSheet,settingsActions,settingsPage}from'./settings.js'
 import{dropDraft,openSection,openSetup,profilePage,setupActions,setupEvents,setupInput,setupLeftField,setupPage,setupStarted,startPage}from'./setup.js'
 import{wakeAudio}from'./sound.js'
@@ -70,7 +71,7 @@ const ACTIONS={
   },
   resumeOld:()=>{closeSheet();show('workout')},startNew:()=>{ACTIONS.discardYes();begin(waiting)},
   arm:v=>{if(save({['a-'+dayOf()]:{at:Date.now(),day:dayOf(),v}}))redraw()},checkIn:v=>{if(save(checkedIn(state(),v)))redraw()},
-  drop:v=>{if(save({[v]:null})){closeSheet();redraw()}},
+  ...logActions({state,save,redraw}),
   // Asks right away, so it works offline, and again if a sync then clears what was waiting.
   logOut:async()=>{askLogOut();await sync();if($('#sheet[open] [data-act=logOutYes]'))askLogOut()},
   logOutYes:logOut,backUp:()=>{closeSheet();show('settings')},

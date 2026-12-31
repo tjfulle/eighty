@@ -126,3 +126,4 @@ dialog input,dialog .date{background:var(--raise)}.weekhead .small{font-size:16p
 .admin .plot,.panel .chips button,.panel .ev{background:var(--raise)}.admin .plot .today{background:none}.admin .dr{padding:10px 0}.admin .dr>div{flex:1}.admin .dr.off{opacity:.55}.admin .dr button{flex:none;font-size:16px;font-weight:600}.admin .dr a{color:var(--accent);padding:10px}.admin input,.admin .panel input{background:var(--raise)}.admin .alt.wide{padding:14px}
 @media(max-width:640px){.admin header nav{order:1;flex:1 0 100%;justify-content:space-between;margin-inline:-8px}.admin header b{flex:1}}
 @media(min-width:760px){.cols{grid-template-columns:3fr 2fr}.plots{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}.plots .chips{grid-column:1/-1}.admin dialog{margin:auto;border-radius:24px}}
+.set.fix{grid-template-columns:52px 1fr 1fr;margin-top:6px}.set.fix.one{grid-template-columns:52px 1fr}dialog .set.fix input{background:var(--raise)}

@@ -3,6 +3,7 @@ import{SKILL_NAMES,builderActions,builderInput,openDrills}from'./builder.js'
 import{addDays,dayOf,daysBetween,weekStart}from'./days.js'
 import{eventActions,eventInput,eventList,eventRow,eventsOn}from'./events.js'
 import{lastSets,timesDone,trained,weekOf}from'./history.js'
+import{logActions,readWhen,whenFields}from'./log.js'
 import{feelPlot,metricsActions,numberPlots}from'./metrics.js'
 import{KINDS,armFeel,kindOf}from'./planner.js'
 import{readAll}from'./records.js'
@@ -68,22 +69,14 @@ function logPage(s){
   ${list.slice(0,shown).map(q=>button('open',q.key,`<b>${esc(q.n)}<small>${shortDay(q.day)}${q.feel?`, arm ${q.feel}`:''}</small></b><span class="soft">${q.min?time(q.min):'No time'}</span>`,{cls:'today'})).join('')||'<p class="soft" style="margin-top:16px">No workouts yet.</p>'}
   ${list.length>shown?button('more','','Show more',{cls:'alt wide'}):''}`
 }
-const whenFields=(day,min)=>`<div class="two"><div><h2>Date</h2><input type="date" id="s-day" value="${day}" max="${dayOf()}" aria-label="Date"></div><div><h2>Minutes</h2><input id="s-min" inputmode="numeric" value="${min||''}" placeholder="–" aria-label="Minutes"></div></div><p class="note warn" id="s-bad" hidden></p>`
 function openSession(s,key){
   const q=s.sessions.find(v=>v.key===key)
-  sheet(`<h1>${esc(q.n)}</h1>${q.feel?`<p class="soft">Arm after: ${q.feel}</p>`:''}${whenFields(q.day,q.min)}${q.did.length?`<h2>What he did</h2>${didList(s,q)}`:''}${q.cue?`<h2>Cue</h2><p>${esc(q.cue)}</p>`:''}<div class="stk">${button('saveWhen',key,'Save',{cls:'go'})}${button('drop',key,'Delete this workout',{cls:'alt'})}${button('close','','Close')}</div>`)
+  sheet(`<h1>${esc(q.n)}</h1><p class="soft">${shortDay(q.day)}${q.min?`, ${q.min} min`:''}${q.feel?`, arm ${q.feel}`:''}</p>${q.did.length?didList(s,q):''}${q.cue?`<h2>Cue</h2><p>${esc(q.cue)}</p>`:''}<div class="stk">${button('logEdit',key,'Edit',{cls:'alt'})}${button('close','','Close')}</div>`)
 }
 function newSession(s){
   const list=Object.values(s.routines).filter(r=>!r.hidden&&!r.choice&&!r.checklist&&r.items.length)
   sheet(`<h1>Add a workout</h1><p class="soft">For one he did but didn’t log. Sets and weights can only be logged in his app.</p><h2>Workout</h2><select id="s-routine" aria-label="Workout">${list.map(r=>`<option value="${esc(r.id)}">${esc(r.n)}</option>`).join('')}</select>${whenFields(dayOf())}<div class="stk">${button('addSession','','Save',{cls:'go'})}${button('close','','Cancel')}</div>`)
 }
-/** The date and minutes typed in, or nothing, with the reason on screen. */
-function when(){
-  const day=$('#s-day').value,text=$('#s-min').value.trim(),min=Math.round(+text),bad=!day||day>dayOf()?'Pick today or an earlier day.':text&&!(min>=1&&min<=600)?'Minutes should be 1 to 600.':''
-  if(!bad)return{day,min:text?min:undefined}
-  $('#s-bad').textContent=bad;$('#s-bad').hidden=false
-}
-
 // ---------- Drills ----------
 function drillsPage(s){
   const list=Object.values(s.drills).filter(d=>d.skill===skill).sort((a,b)=>!!a.hidden-!!b.hidden||a.n.localeCompare(b.n))
@@ -117,23 +110,16 @@ async function sync(){
   // Redrawing would take away what's being typed.
   $('#sheet').open||document.activeElement?.matches('input,select')?status():redraw()
 }
-const plain=({key,...q})=>q
 const ACTIONS={
   close:closeSheet,open:key=>openSession(state(),key),more:()=>{shown+=60;redraw()},
   week:n=>{const jump=Math.abs(n-back)>1;back=Math.max(0,+n);redraw();if(jump)scrollTo(0,0)},
   newSession:()=>newSession(state()),
   addSession:()=>{
-    const s=state(),r=s.routines[$('#s-routine').value],w=when();if(!w)return
+    const s=state(),r=s.routines[$('#s-routine').value],w=readWhen();if(!w)return
     const at=Date.now()-864e5*daysBetween(w.day,dayOf()),{arm,legs}=load(r,s.drills)
     if(save({['s-'+at.toString(36)]:{at,day:w.day,routine:r.id,n:r.n,skill:r.skill,arm,legs,...(w.min&&{min:w.min}),did:[]}})){closeSheet();redraw()}
   },
-  saveWhen:key=>{
-    const{min,...q}=plain(state().sessions.find(v=>v.key===key)),w=when();if(!w)return
-    // Keeps the time of day, so workouts on the same day stay in order.
-    if(save({[key]:{...q,day:w.day,at:q.at+864e5*daysBetween(q.day,w.day),...(w.min&&{min:w.min})}})){closeSheet();redraw()}
-  },
-  drop:key=>{const q=state().sessions.find(v=>v.key===key);sheet(`<h1>Delete ${esc(q.n)}?</h1><p class="soft">From ${shortDay(q.day)}. It goes away in his app too.</p><div class="stk">${button('dropYes',key,'Delete',{cls:'alt'})}${button('open',key,'Keep it')}</div>`)},
-  dropYes:key=>{if(save({[key]:null})){closeSheet();redraw()}},
+  ...logActions({state,save,redraw}),
   hide:id=>{const d=state().drills[id];if(save({['d-'+id]:{...store.records['d-'+id],id,hidden:!d.hidden}}))redraw()},
   ...metricsActions({state,save,redraw}),
   ...eventActions({redraw,from:()=>({list:()=>state().events,save:(key,e)=>save({[key]:e})})}),

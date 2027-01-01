@@ -64,7 +64,7 @@ const bad=()=>STEPS[step].bad?.()||'',ready=()=>STEPS[step].ok()&&!bad()
 const badNumber=()=>filled().map(k=>numberProblem(k,a.numbers[k])).find(Boolean)
 
 export const startPage=()=>({
-  view:`<h1>Let’s build your plan</h1><div class="stk">${button('go','import','Existing user',{cls:'alt'})}${button('go','setup','New user',{cls:'go'})}</div>`,
+  view:`<img class="logo" src="icon.svg" alt="Eighty"><h1>Let’s build your plan</h1><div class="stk">${button('go','import','Existing user',{cls:'alt'})}${button('go','setup','New user',{cls:'go'})}</div>`,
   foot:''
 })
 export function setupPage(){

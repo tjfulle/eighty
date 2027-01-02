@@ -9,7 +9,7 @@ let ev,key,isNew,source
 
 export const putEvent=(events,key,e)=>[...events.filter(q=>q.key!==key),...(e?[{key,...e}]:[])].sort(byDay)
 // A game's name is the opponent.
-const title=e=>e.type==='Game'&&e.n!==e.type&&!/^(vs|at|@)\b/i.test(e.n)?'vs. '+e.n:e.n
+export const title=e=>e.type==='Game'&&e.n!==e.type&&!/^(vs|at|@)\b/i.test(e.n)?'vs. '+e.n:e.n
 const LENGTHS=[30,60,90,120,150,180,240,300,360,480],hours=m=>m<60?m+' min':`${m/60} hour${m===60?'':'s'}`
 const later=(time,mins)=>{const[h,m]=time.split(':'),t=+h*60+ +m+mins;return[t/60%24|0,t%60].map(n=>String(n).padStart(2,'0')).join(':')}
 const times=({time,mins})=>time?clock(time)+(mins?' to '+clock(later(time,mins)):''):mins?hours(mins):''

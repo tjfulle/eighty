@@ -1,7 +1,7 @@
 // The coach's page: how one athlete is doing, his log, and the drills. It works on his GitHub repo through its own copy.
 import{SKILL_NAMES,buildPage,builderActions,builderInput,building,openDrills,routineList}from'./builder.js'
 import{addDays,dayOf,daysBetween,weekStart}from'./days.js'
-import{eventActions,eventInput,eventList,eventRow,eventsOn}from'./events.js'
+import{eventActions,eventInput,eventList,eventRow,eventsOn,title}from'./events.js'
 import{lastSets,timesDone,trained,weekOf}from'./history.js'
 import{logActions,readWhen,whenFields}from'./log.js'
 import{feelPlot,metricsActions,numberPlots}from'./metrics.js'
@@ -17,6 +17,7 @@ import{setsText}from'./workout.js'
 
 const WEEKS=12
 const store=openStore(),state=()=>readAll(store.records),connected=()=>store.sync.token&&store.records.profile
+const opened={} // days the coach opened or closed, kept when the page redraws
 let back=0,filter='',shown=40,skill='hitting',syncProblem='',making=false
 
 const short=day=>shortDay(day,{month:'short',day:'numeric'}),dash=n=>n||'–'
@@ -30,7 +31,11 @@ function dayRow(s,day){
   const list=s.sessions.filter(q=>q.day===day),c=s.checkIns[day]||{},arm=s.checks.filter(q=>q.day===day).at(-1)?.v
   const facts=[arm&&`arm ${arm}`,c.feel&&`felt ${c.feel} of 5`,c.sleep&&`slept ${c.sleep==='Under 7'?'under 7':c.sleep} hours`,c.protein&&'hit protein'].filter(Boolean)
   const work=list.map(q=>button('open',q.key,`${esc(q.n)}<small>${[q.min&&q.min+' min',q.feel&&'arm '+q.feel].filter(Boolean).join(', ')||'No time'}</small>`))
-  return`<li class="${day===dayOf()?'here':''}"><b>${shortDay(day,{weekday:'short'})}<small>${short(day)}</small></b><div><div class="big">${eventsOn(s.events,day).map(eventRow).join('')}${work.join('')}</div>${facts.length?`<p class="soft checked">${facts.join(', ')}</p>`:work.length?'':`<p class="soft">${day>dayOf()?'':'Nothing logged'}</p>`}</div></li>`
+  const events=eventsOn(s.events,day),today=day===dayOf(),min=list.reduce((n,q)=>n+(q.min||0),0),date=`<b>${shortDay(day,{weekday:'short'})}<small>${short(day)}</small></b>`
+  if(!events.length&&!work.length&&!facts.length)return`<li class="${today?'here':''}"><div class="day">${date}<span class="soft">${day>dayOf()?'':'Nothing logged'}</span></div></li>`
+  const bad=[...list.map(q=>q.feel),arm].filter(v=>v&&v!=='good').at(-1)
+  const line=[...events.map(e=>esc(title(e))),list.length&&`${list.length} workout${list.length===1?'':'s'}`,min&&time(min),bad&&'arm '+bad].filter(Boolean).join(', ')||'Check-in only'
+  return`<li class="${today?'here':''}"><details data-day="${day}" ${opened[day]??today?'open':''}><summary class="day">${date}<span>${line}</span></summary><div class="big">${events.map(eventRow).join('')}${work.join('')}</div>${facts.length?`<p class="soft checked">${facts.join(', ')}</p>`:''}</details></li>`
 }
 function weekView(s){
   const first=addDays(weekStart(dayOf()),-7*back),w=weekOf(s,first),of=k=>s.plan?.week.filter(d=>d.some(e=>kindOf(e,s.routines)===k)).length||0
@@ -147,6 +152,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='filter'){filter=e.target.value;shown=40;redraw()}
   if(e.target.id==='skill'){skill=e.target.value;redraw()}
 })
+document.addEventListener('toggle',e=>{const{day}=e.target.dataset;if(day)opened[day]=e.target.open},true)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
 addEventListener('online',sync)
 addEventListener('hashchange',()=>{redraw();scrollTo(0,0)})
